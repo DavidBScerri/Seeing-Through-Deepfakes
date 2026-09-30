@@ -1,0 +1,18 @@
+{
+  "scheme": "Adobe TrustMark",
+  "notes": [
+    "Explicit proof-of-concept semantic mapping for the MSc integration experiment.",
+    "Payloads listed under 'ai_origin_payloads' are treated by the pipeline as AI-origin markers (W+).",
+    "This is NOT an inherent Adobe TrustMark meaning — TrustMark is a payload-carrying watermark scheme that does not itself define what any payload means. Any interpretation happens here.",
+    "The robustness-experiment payload 'ROBUST_EXP_2026' is deliberately NOT registered — it is a resilience test signal, not an AI-origin marker.",
+    "Payload bit-length is limited by the TrustMark schema (Q variant, BCH_5: ~49 usable text bits). The E7 payload was chosen to roundtrip losslessly through encode+decode.",
+    "Extend only through David's sign-off. Do not add real-world third-party payloads without independent verification of their meaning."
+  ],
+  "ai_origin_payloads": [
+    {
+      "payload": "STDF-AI",
+      "origin_label": "ai_generated",
+      "description": "Seeing Through Deep Fakes — AI-origin marker (MSc dissertation E7 fixture, David Scerri, 2026). Short 7-character payload chosen so it roundtrips reliably through TrustMark's Q-variant BCH_5 schema."
+    }
+  ]
+}

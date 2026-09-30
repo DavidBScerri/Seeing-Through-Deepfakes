@@ -4,2523 +4,1433 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Seeing through Deepfakes</title>
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;family=Outfit:wght@400;500;600;700;800&amp;family=Fira+Code:wght@400;500&amp;display=swap" rel="stylesheet">
-  
+  <!--
+    Rewritten Phase 3 (2026-09-08) — thesis integration UI.
+
+    Design intent (reviewed against the Apple HIG "design review"
+    framework — see https://github.com/dickwu/apple-design-skill):
+
+      * Progressive disclosure. Top summary is one glance; every
+        component is one card; technical detail is behind <details>.
+      * Restraint. Colour communicates state ALONGSIDE a text label —
+        never alone (contrast, colour-blindness, "not evidence" cases).
+      * System typography. -apple-system stack; comfortable spacing
+        scale; ≥4.5:1 contrast on body text.
+      * Light + dark modes native via prefers-color-scheme with an
+        explicit toggle override.
+      * No unnecessary animation.
+
+    The four transparency components are ALWAYS rendered as cards
+    (Visual, Metadata & Provenance, Watermark, Hash & Registry). A
+    missing signal reads "Not detected" / "Unavailable" — NEVER as a
+    successful "real" result.
+  -->
   <style>
+    /* ---------- Design tokens ---------------------------------------- */
     :root {
-      --bg-main: #0f172a;       /* slate-900 */
-      --bg-sidebar: #020617;    /* slate-950 */
-      --bg-card: rgba(30, 41, 59, 0.7); /* slate-800 with transparency */
-      --bg-card-hover: rgba(30, 41, 59, 0.9);
-      --border-color: rgba(255, 255, 255, 0.08);
-      --text-primary: #f8fafc;   /* slate-50 */
-      --text-secondary: #94a3b8; /* slate-400 */
-      --text-muted: #64748b;     /* slate-500 */
-      
-      --color-real: #10b981;      /* emerald-500 — kept for gauge bar only */
-      --color-real-bg: rgba(16, 185, 129, 0.1);
-      --color-real-border: rgba(16, 185, 129, 0.3);
-      --color-inconclusive: #94a3b8;      /* slate-400 — inconclusive verdict */
-      --color-inconclusive-bg: rgba(148, 163, 184, 0.12);
-      --color-inconclusive-border: rgba(148, 163, 184, 0.3);
-      
-      --color-ai: #f59e0b;        /* amber-500 */
-      --color-ai-bg: rgba(245, 158, 11, 0.1);
-      --color-ai-border: rgba(245, 158, 11, 0.3);
-      
-      --color-df: #ef4444;        /* red-500 */
-      --color-df-bg: rgba(239, 68, 68, 0.1);
-      --color-df-border: rgba(239, 68, 68, 0.3);
-      
-      --accent: #6366f1;          /* indigo-500 */
-      --accent-hover: #4f46e5;
-      
-      --transition-speed: 0.2s;
+      color-scheme: light dark;
+
+      /* Neutral surfaces */
+      --surface-page: #f5f5f7;
+      --surface-card: #ffffff;
+      --surface-elevated: #ffffff;
+      --surface-recessed: #f0f0f2;
+      --divider: rgba(60, 60, 67, 0.12);
+      --divider-strong: rgba(60, 60, 67, 0.24);
+
+      /* Text */
+      --text-primary: #1d1d1f;
+      --text-secondary: #515154;
+      --text-tertiary: #86868b;
+      --text-inverse: #ffffff;
+
+      /* Accents (semantic — never used alone, always with a text label) */
+      --accent-blue: #0071e3;
+      --accent-blue-soft: rgba(0, 113, 227, 0.10);
+      --state-supporting: #b25000;         /* AI-origin supporting evidence */
+      --state-supporting-soft: rgba(178, 80, 0, 0.10);
+      --state-contradictory: #0a7d3a;      /* Camera/human contradictory */
+      --state-contradictory-soft: rgba(10, 125, 58, 0.10);
+      --state-conflict: #a4232b;
+      --state-conflict-soft: rgba(164, 35, 43, 0.10);
+      --state-inconclusive: #57575a;
+      --state-inconclusive-soft: rgba(87, 87, 90, 0.10);
+
+      /* Verdict pill background/foreground */
+      --verdict-ai-fg: #a1522f;
+      --verdict-ai-bg: #fbecdf;
+      --verdict-df-fg: #a4232b;
+      --verdict-df-bg: #fbe0e2;
+      --verdict-inconclusive-fg: #4a4a4d;
+      --verdict-inconclusive-bg: #ececef;
+      --verdict-conflict-fg: #7a4e00;
+      --verdict-conflict-bg: #fbf1d8;
+
+      /* Composite score bar */
+      --score-track: #e8e8ed;
+      --score-fill: linear-gradient(90deg, #0071e3 0%, #b25000 100%);
+
+      --radius-sm: 6px;
+      --radius: 12px;
+      --radius-lg: 18px;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.04);
+      --shadow-elevated: 0 4px 12px rgba(0, 0, 0, 0.08);
+
+      /* 4pt spacing scale for consistent rhythm */
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+      --space-8: 32px;
+      --space-10: 40px;
+      --space-12: 48px;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --surface-page: #000000;
+        --surface-card: #1c1c1e;
+        --surface-elevated: #2c2c2e;
+        --surface-recessed: #17171a;
+        --divider: rgba(255, 255, 255, 0.10);
+        --divider-strong: rgba(255, 255, 255, 0.18);
+
+        --text-primary: #f5f5f7;
+        --text-secondary: #a1a1a6;
+        --text-tertiary: #7c7c81;
+        --text-inverse: #000000;
+
+        --accent-blue: #2997ff;
+        --accent-blue-soft: rgba(41, 151, 255, 0.14);
+        --state-supporting: #ff9f0a;
+        --state-supporting-soft: rgba(255, 159, 10, 0.16);
+        --state-contradictory: #30d158;
+        --state-contradictory-soft: rgba(48, 209, 88, 0.16);
+        --state-conflict: #ff453a;
+        --state-conflict-soft: rgba(255, 69, 58, 0.16);
+        --state-inconclusive: #98989d;
+        --state-inconclusive-soft: rgba(152, 152, 157, 0.16);
+
+        --verdict-ai-fg: #ffd8a8;
+        --verdict-ai-bg: rgba(255, 159, 10, 0.16);
+        --verdict-df-fg: #ffb4ad;
+        --verdict-df-bg: rgba(255, 69, 58, 0.16);
+        --verdict-inconclusive-fg: #d0d0d5;
+        --verdict-inconclusive-bg: rgba(152, 152, 157, 0.16);
+        --verdict-conflict-fg: #ffe08a;
+        --verdict-conflict-bg: rgba(255, 214, 10, 0.16);
+
+        --score-track: #3a3a3d;
+        --score-fill: linear-gradient(90deg, #2997ff 0%, #ff9f0a 100%);
+
+        --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.4);
+        --shadow-elevated: 0 4px 12px rgba(0, 0, 0, 0.5);
+      }
     }
 
+    /* ---------- Reset & base ---------------------------------------- */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
     body {
-      font-family: 'Inter', sans-serif;
-      background-color: var(--bg-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        Helvetica, Arial, sans-serif;
+      background: var(--surface-page);
       color: var(--text-primary);
-      height: 100vh;
-      display: flex;
-      overflow: hidden;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
-    }
-
-    /* --- Sidebar --- */
-    .sidebar {
-      width: 340px;
-      background-color: var(--bg-sidebar);
-      border-right: 1px solid var(--border-color);
-      display: flex;
-      flex-direction: column;
-      flex-shrink: 0;
-      z-index: 10;
-    }
-
-    .sidebar-header {
-      padding: 24px;
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    .sidebar-title {
-      font-family: 'Outfit', sans-serif;
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      background: linear-gradient(135deg, #a5b4fc, #6366f1);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      margin-bottom: 4px;
-    }
-
-    .sidebar-subtitle {
-      font-size: 11px;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      font-weight: 600;
-    }
-
-    .sidebar-content {
-      flex: 1;
-      overflow-y: auto;
-      padding: 20px 24px;
-    }
-
-    .sidebar-section-title {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 12px;
-      margin-top: 24px;
-    }
-    .sidebar-section-title:first-child {
-      margin-top: 0;
-    }
-
-    .btn-new-chat {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      width: 100%;
-      background-color: transparent;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 8px;
-      color: var(--text-primary);
-      padding: 10px;
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all var(--transition-speed);
-      margin-bottom: 16px;
-    }
-    .btn-new-chat:hover {
-      background-color: rgba(255, 255, 255, 0.05);
-      border-color: rgba(255, 255, 255, 0.3);
-    }
-
-    /* Config Controls */
-    .control-group {
-      margin-bottom: 16px;
-    }
-
-    .text-align-right {
-      text-align: right;
-    }
-
-    .df-landmark-matches-section {
-      margin-top: 16px;
-    }
-
-    .df-landmark-matches-title {
-      font-weight: 600;
-      font-size: 12px;
-      margin-bottom: 8px;
-    }
-
-    .df-not-run-message {
-      text-align: center;
-      padding: 12px 0;
-      color: var(--text-muted);
-      font-style: italic;
-    }
-
-    .limitation-note {
-      font-size: 11px;
-      color: var(--text-muted);
-      line-height: 1.5;
-      text-align: center;
-      margin-top: 16px;
-      margin-bottom: 24px;
-      padding: 0 16px;
-    }
-
-    .visual-whole-score {
-      margin-bottom: 16px;
-    }
-
-    .visual-score-row {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 6px;
-    }
-
-    .visual-verdict-row {
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .visual-verdict-value {
-      font-weight: 600;
-    }
-
-    .nested-face-prob-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      margin-bottom: 4px;
-    }
-
-    .nested-face-verdict-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-    }
-
-    .nested-face-verdict {
-      font-weight: 600;
-    }
-
-    .visual-face-crop-title {
-      font-weight: 600;
-      font-size: 12px;
-      margin: 16px 0 8px;
-    }
-      .vis-scores-probability {
-        text-align: right;
-      }
-
-    .vis-scores-title {
-      font-weight: 600;
-      font-size: 12px;
-      margin-top: 16px;
-      margin-bottom: 6px;
-    }
-
-    .probability-row {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 12px;
-    }
-
-    .control-label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      color: var(--text-secondary);
-      margin-bottom: 6px;
-      font-weight: 500;
-    }
-
-    .control-val {
-      font-family: 'Fira Code', monospace;
-      color: var(--text-primary);
-      font-weight: 600;
-    }
-
-    select.input-control {
-      width: 100%;
-      background-color: #0f172a;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 6px;
-      color: var(--text-primary);
-      padding: 8px 12px;
-      font-size: 13px;
-      outline: none;
-      cursor: pointer;
-      transition: border-color var(--transition-speed);
-    }
-    select.input-control:focus {
-      border-color: var(--accent);
-    }
-
-    input[type="range"].slider-control {
-      width: 100%;
-      -webkit-appearance: none;
-      appearance: none;
-      height: 4px;
-      border-radius: 2px;
-      background: rgba(255, 255, 255, 0.1);
-      outline: none;
-      margin: 8px 0;
-    }
-    input[type="range"].slider-control::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: var(--accent);
-      cursor: pointer;
-      transition: transform 0.1s ease;
-    }
-    input[type="range"].slider-control::-webkit-slider-thumb:hover {
-      transform: scale(1.2);
-    }
-
-    /* History List */
-    .history-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .history-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 12px;
-      border-radius: 6px;
-      font-size: 13px;
-      color: var(--text-secondary);
-      cursor: pointer;
-      transition: all var(--transition-speed);
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-      border: 1px solid transparent;
-    }
-    .history-item:hover {
-      background-color: rgba(255, 255, 255, 0.05);
-      color: var(--text-primary);
-    }
-    .history-item.active {
-      background-color: rgba(99, 102, 241, 0.15);
-      color: var(--text-primary);
-      border-color: rgba(99, 102, 241, 0.25);
-    }
-
-    .history-item-icon {
-      flex-shrink: 0;
-      width: 16px;
-      height: 16px;
-      opacity: 0.7;
-    }
-
-    .history-item-text {
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .history-empty-text {
-      font-size: 11px;
-      color: var(--text-muted);
-      font-style: italic;
-    }
-
-    /* --- Main Container --- */
-    .main-container {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      position: relative;
-      background-color: var(--bg-main);
-    }
-
-    .main-header {
-      height: 60px;
-      border-bottom: 1px solid var(--border-color);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 24px;
-      font-size: 13px;
-      color: var(--text-secondary);
-      background-color: rgba(15, 23, 42, 0.8);
-      -webkit-backdrop-filter: blur(12px);
-      backdrop-filter: blur(12px);
-      z-index: 5;
-    }
-
-    .active-config-badge {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background-color: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--border-color);
-      padding: 4px 10px;
-      border-radius: 9999px;
-      font-size: 11px;
-      font-weight: 500;
-      letter-spacing: 0.02em;
-    }
-
-    /* Chat workspace */
-    .workspace {
-      flex: 1;
-      overflow-y: auto;
-      padding: 40px 24px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-
-    .content-width {
-      width: 100%;
-      max-width: 800px;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* Empty state */
-    .empty-state {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      margin-top: 8vh;
-      width: 100%;
-    }
-
-    .logo-container {
-      width: 64px;
-      height: 64px;
-      border-radius: 16px;
-      background: linear-gradient(135deg, var(--accent), #4f46e5);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 24px;
-      box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.4);
-    }
-
-    .logo-icon {
-      width: 32px;
-      height: 32px;
-      color: white;
-    }
-
-    .empty-title {
-      font-family: 'Outfit', sans-serif;
-      font-size: 32px;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      margin-bottom: 12px;
-    }
-
-    .empty-subtitle {
       font-size: 15px;
-      color: var(--text-secondary);
-      max-width: 480px;
-      margin-bottom: 40px;
-      line-height: 1.6;
-    }
-
-    /* Drop Zone */
-    .drop-zone {
-      width: 100%;
-      max-width: 600px;
-      background-color: var(--bg-card);
-      border: 2px dashed rgba(255, 255, 255, 0.15);
-      border-radius: 16px;
-      padding: 48px 32px;
-      cursor: pointer;
-      transition: all var(--transition-speed) ease;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      -webkit-backdrop-filter: blur(8px);
-      backdrop-filter: blur(8px);
-      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
-    }
-    .drop-zone:hover, .drop-zone.dragover {
-      border-color: var(--accent);
-      background-color: var(--bg-card-hover);
-      box-shadow: 0 10px 30px -10px rgba(99, 102, 241, 0.2);
-      transform: translateY(-2px);
-    }
-
-    .drop-icon-wrapper {
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      background-color: rgba(255, 255, 255, 0.05);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 16px;
-      color: var(--text-secondary);
-      transition: all var(--transition-speed);
-    }
-
-    .drop-icon {
-      width: 24px;
-      height: 24px;
-    }
-
-    .drop-zone:hover .drop-icon-wrapper {
-      color: var(--text-primary);
-      background-color: rgba(99, 102, 241, 0.1);
-    }
-
-    .drop-text-primary {
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--text-primary);
-      margin-bottom: 4px;
-    }
-
-    .drop-text-secondary {
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    /* suggestion tiles */
-    .suggestions {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-      width: 100%;
-      max-width: 600px;
-      margin-top: 40px;
-    }
-
-    .suggestion-tile {
-      background-color: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 14px 18px;
-      text-align: left;
-      cursor: pointer;
-      transition: all var(--transition-speed);
-    }
-    .suggestion-tile:hover {
-      background-color: var(--bg-card-hover);
-      border-color: rgba(255, 255, 255, 0.2);
-    }
-
-    .suggestion-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-primary);
-      margin-bottom: 2px;
-    }
-
-    .suggestion-desc {
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-
-    /* Processing state */
-    .processing-state {
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      margin-top: 15vh;
-      text-align: center;
-    }
-
-    .spinner {
-      width: 48px;
-      height: 48px;
-      border: 3px solid rgba(255, 255, 255, 0.05);
-      border-radius: 50%;
-      border-top-color: var(--accent);
-      animation: spin 1s linear infinite;
-      margin-bottom: 24px;
-    }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-
-    .processing-title {
-      font-size: 16px;
-      font-weight: 600;
-      margin-bottom: 8px;
-    }
-
-    .processing-subtitle {
-      font-size: 13px;
-      color: var(--text-secondary);
-      height: 20px;
-    }
-
-    /* Chat bubble thread */
-    .chat-thread {
-      display: none;
-      flex-direction: column;
-      gap: 32px;
-      width: 100%;
-    }
-
-    .chat-bubble {
-      display: flex;
-      gap: 16px;
-      width: 100%;
-    }
-
-    .chat-bubble.user {
-      justify-content: flex-end;
-    }
-
-    .chat-avatar {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 600;
-      font-size: 12px;
-      flex-shrink: 0;
-    }
-
-    .chat-avatar.assistant {
-      background: linear-gradient(135deg, var(--accent), #4f46e5);
-      color: white;
-    }
-
-    .chat-avatar.user {
-      display: none; /* Align user bubble to right without avatar */
-    }
-
-    .chat-bubble-content {
-      max-width: 85%;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .chat-bubble.user .chat-bubble-content {
-      background-color: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: 16px 16px 0 16px;
-      padding: 12px;
-      align-self: flex-end;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-    }
-
-    .user-image-preview {
-      max-width: 100%;
-      max-height: 280px;
-      border-radius: 8px;
-      display: block;
-      border: 1px solid rgba(255, 255, 255, 0.05);
-    }
-
-    .user-image-name {
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-top: 6px;
-      text-align: right;
-      font-family: 'Fira Code', monospace;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      max-width: 250px;
-    }
-
-    /* Result Panel (Assistant response) */
-    .chat-bubble.assistant .chat-bubble-content {
-      width: 100%;
-      max-width: 100%;
-    }
-
-    /* Verdict Banner Card */
-    .verdict-card {
-      border-radius: 12px;
-      padding: 20px 24px;
-      margin-bottom: 20px;
-      display: flex;
-      align-items: flex-start;
-      gap: 16px;
-      border: 1px solid transparent;
-      box-shadow: 0 10px 25px -10px rgba(0,0,0,0.3);
-    }
-
-    .verdict-card.inconclusive {
-      background-color: var(--color-inconclusive-bg);
-      border-color: var(--color-inconclusive-border);
-    }
-    .verdict-card.ai_generated {
-      background-color: var(--color-ai-bg);
-      border-color: var(--color-ai-border);
-    }
-    .verdict-card.deepfake {
-      background-color: var(--color-df-bg);
-      border-color: var(--color-df-border);
-    }
-
-    .verdict-icon-container {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .verdict-card.inconclusive .verdict-icon-container {
-      background-color: rgba(148, 163, 184, 0.2);
-      color: var(--color-inconclusive);
-    }
-    .verdict-card.ai_generated .verdict-icon-container {
-      background-color: rgba(245, 158, 11, 0.2);
-      color: var(--color-ai);
-    }
-    .verdict-card.deepfake .verdict-icon-container {
-      background-color: rgba(239, 68, 68, 0.2);
-      color: var(--color-df);
-    }
-
-    .verdict-icon {
-      width: 22px;
-      height: 22px;
-      fill: currentColor;
-    }
-
-    .verdict-details {
-      flex: 1;
-    }
-
-    .verdict-title {
-      font-family: 'Outfit', sans-serif;
-      font-size: 18px;
-      font-weight: 700;
-      margin-bottom: 4px;
-    }
-    .verdict-card.inconclusive .verdict-title { color: #cbd5e1; }
-    .verdict-card.ai_generated .verdict-title { color: #fbbf24; }
-    .verdict-card.deepfake .verdict-title { color: #f87171; }
-
-    .verdict-desc {
-      font-size: 13px;
-      color: var(--text-secondary);
       line-height: 1.5;
+      min-height: 100vh;
     }
-
-    /* Score Gauges Card */
-    .score-card {
-      background-color: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 20px 24px;
-      margin-bottom: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .score-header-title {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-
-    .gauge-container {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .gauge-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .gauge-label {
-      width: 140px;
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-secondary);
-    }
-
-    .gauge-bar-outer {
-      flex: 1;
-      height: 10px;
-      background-color: rgba(255, 255, 255, 0.05);
-      border-radius: 5px;
-      overflow: hidden;
-      border: 1px solid var(--border-color);
-      position: relative;
-    }
-
-    .gauge-bar-inner {
-      height: 100%;
-      border-radius: 5px;
-      width: 0%; /* Animate via JS */
-      transition: width 0.8s cubic-bezier(0.1, 0.8, 0.25, 1);
-    }
-
-    .gauge-bar-inner.ai { background-color: var(--accent); }
-    .gauge-bar-inner.real { background-color: var(--color-real); }
-
-    .gauge-value {
-      width: 60px;
-      font-family: 'Fira Code', monospace;
-      font-size: 13px;
-      font-weight: 600;
-      text-align: right;
-    }
-
-    /* Accordion Explainability */
-    .accordion {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-bottom: 24px;
-    }
-
-    .accordion-item {
-      background-color: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: 8px;
-      overflow: hidden;
-      transition: all var(--transition-speed);
-    }
-    .accordion-item:hover {
-      border-color: rgba(255, 255, 255, 0.15);
-    }
-
-    .accordion-header {
-      padding: 14px 20px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
       cursor: pointer;
-      -webkit-user-select: none;
-      user-select: none;
+    }
+    a { color: var(--accent-blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, pre {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 12.5px;
     }
 
-    .accordion-header-left {
+    /* Skip link — keyboard-only jump to results */
+    .skip-link {
+      position: absolute; top: -100px; left: 12px;
+      padding: 8px 14px; background: var(--accent-blue);
+      color: var(--text-inverse); border-radius: 6px; z-index: 1000;
+      font-weight: 500;
+    }
+    .skip-link:focus { top: 12px; text-decoration: none; }
+
+    /* ---------- Page shell ------------------------------------------ */
+    .page {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: var(--space-6) var(--space-6) var(--space-12);
+    }
+    header.site-header {
       display: flex;
-      align-items: center;
-      gap: 12px;
-      font-size: 14px;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: var(--space-5) 0 var(--space-6);
+      border-bottom: 1px solid var(--divider);
+      margin-bottom: var(--space-8);
+      flex-wrap: wrap;
+      gap: var(--space-3);
+    }
+    .site-title {
+      font-size: 22px;
       font-weight: 600;
-    }
-
-    .accordion-header-icon {
-      width: 18px;
-      height: 18px;
-      color: var(--text-secondary);
-      transition: transform var(--transition-speed);
-    }
-    .accordion-item.active .accordion-header-icon {
-      transform: rotate(90deg);
+      letter-spacing: -0.01em;
       color: var(--text-primary);
     }
-
-    .accordion-body {
-      max-height: 0;
-      overflow: hidden;
-      transition: max-height 0.3s cubic-bezier(0.1, 0.8, 0.25, 1);
-      border-top: 1px solid transparent;
-    }
-    .accordion-item.active .accordion-body {
-      border-top-color: var(--border-color);
-    }
-
-    .accordion-content {
-      padding: 20px;
+    .site-subtitle {
       font-size: 13px;
-      color: var(--text-secondary);
-      line-height: 1.6;
-    }
-
-    /* Badge Grid */
-    .badge-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-
-    .feature-badge {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 6px;
-      font-size: 11px;
-      font-weight: 500;
-      border: 1px solid var(--border-color);
-      background-color: rgba(255, 255, 255, 0.02);
-    }
-    .feature-badge.yes {
-      color: #34d399; /* emerald-400 */
-      background-color: rgba(16, 185, 129, 0.05);
-      border-color: rgba(16, 185, 129, 0.2);
-    }
-    .feature-badge.no {
-      color: var(--text-muted);
-      opacity: 0.6;
-    }
-
-    .rationale-list {
-      list-style-type: none;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-top: 12px;
-    }
-
-    .rationale-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-    }
-    .rationale-item::before {
-      content: "•";
-      color: var(--accent);
-      font-weight: bold;
-      font-size: 16px;
-      line-height: 1;
+      color: var(--text-tertiary);
+      font-weight: 400;
       margin-top: 2px;
     }
-
-    /* Sub-grid and data tables */
-    .info-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 12px;
-      font-size: 12px;
+    .site-badges {
+      display: flex; gap: var(--space-2);
+      font-size: 11.5px; color: var(--text-tertiary);
     }
-    .info-table th, .info-table td {
-      padding: 6px 10px;
-      text-align: left;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-    }
-    .info-table th {
-      font-weight: 600;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      font-size: 10px;
-      letter-spacing: 0.05em;
-    }
-    .info-table tr:last-child td {
-      border-bottom: none;
-    }
-    .info-table td.val {
-      font-family: 'Fira Code', monospace;
-      text-align: right;
-    }
-
-    .nested-face-card {
-      display: flex;
-      gap: 16px;
-      background-color: rgba(255, 255, 255, 0.02);
-      border: 1px solid var(--border-color);
-      border-radius: 8px;
-      padding: 12px;
-      margin-bottom: 16px;
-      align-items: center;
-    }
-
-    .nested-face-img {
-      width: 80px;
-      height: 80px;
-      object-fit: cover;
-      border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      background-color: #000;
-      flex-shrink: 0;
-    }
-
-    .nested-face-details {
-      flex: 1;
-    }
-
-    /* Actions Bar */
-    .actions-bar {
-      display: flex;
-      justify-content: center;
-      margin-top: 10px;
-      margin-bottom: 30px;
-    }
-
-    .btn-secondary {
-      background-color: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--border-color);
-      color: var(--text-primary);
-      padding: 10px 24px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      transition: all var(--transition-speed);
-    }
-    .btn-secondary:hover {
-      background-color: rgba(255, 255, 255, 0.1);
-      border-color: rgba(255, 255, 255, 0.2);
-    }
-
-    /* Utilities */
-    .hidden {
-      display: none !important;
-    }
-
-    .prov-signer-pill-hidden {
-      display: none;
-    }
-
-    .text-success { color: var(--color-real); }
-    .text-warning { color: var(--color-ai); }
-    .text-danger { color: var(--color-df); }
-
-    /* Provenance panel (C2PA validation) — a distinct evidence block
-       inside the metadata accordion, styled to stand apart from the
-       heuristic feature badges so users don't confuse "the string
-       c2pa appeared in EXIF" with "the manifest cryptographically
-       validates". */
-    .prov-panel {
-      background-color: rgba(255, 255, 255, 0.02);
-      border: 1px solid var(--border-color);
-      border-radius: 8px;
-      padding: 12px 14px;
-      margin-top: 8px;
-      margin-bottom: 16px;
-    }
-    .prov-panel-header {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 8px;
-      flex-wrap: wrap;
-    }
-    .prov-title {
-      font-weight: 600;
-      color: var(--text-primary);
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-    .prov-pill {
-      display: inline-flex;
-      align-items: center;
-      padding: 3px 10px;
+    .badge {
+      padding: 3px 8px;
+      background: var(--surface-recessed);
       border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-      border: 1px solid var(--border-color);
-      background-color: rgba(255, 255, 255, 0.04);
-      color: var(--text-secondary);
-    }
-    .prov-pill.valid       { color: #34d399; border-color: rgba(16, 185, 129, 0.4); background-color: rgba(16, 185, 129, 0.08); }
-    .prov-pill.invalid     { color: #f87171; border-color: rgba(239, 68, 68, 0.4);  background-color: rgba(239, 68, 68, 0.08); }
-    .prov-pill.untrusted   { color: #fbbf24; border-color: rgba(245, 158, 11, 0.4); background-color: rgba(245, 158, 11, 0.08); }
-    .prov-pill.absent      { color: var(--text-muted); }
-    .prov-pill.unavailable { color: #a78bfa; border-color: rgba(139, 92, 246, 0.4); background-color: rgba(139, 92, 246, 0.08); }
-    .prov-pill.error       { color: #f87171; }
-    .prov-pill.origin-ai   { color: var(--color-ai); border-color: rgba(245, 158, 11, 0.4); background-color: rgba(245, 158, 11, 0.08); }
-    .prov-pill.origin-cam  { color: #34d399; border-color: rgba(16, 185, 129, 0.4); background-color: rgba(16, 185, 129, 0.08); }
-    .prov-pill.origin-none { color: var(--text-muted); }
-    .prov-rationale {
-      font-size: 12px;
-      color: var(--text-secondary);
-      line-height: 1.5;
-      margin: 6px 0 8px;
-    }
-    .prov-details {
-      font-size: 11px;
-      color: var(--text-muted);
-      display: grid;
-      grid-template-columns: max-content 1fr;
-      gap: 4px 12px;
-      margin-top: 8px;
-    }
-    .prov-details dt { font-weight: 600; color: var(--text-muted); }
-    .prov-details dd { margin: 0; font-family: 'Fira Code', monospace; word-break: break-word; }
-    .prov-footnote {
-      font-size: 10.5px;
-      color: var(--text-muted);
-      opacity: 0.8;
-      margin-top: 6px;
-      font-style: italic;
-    }
-
-    /* Icons */
-    .icon {
-      width: 16px;
-      height: 16px;
-      fill: currentColor;
-      display: inline-block;
-      vertical-align: middle;
-    }
-
-    /* Notice Card & Animations */
-    .notice-card {
-      background-color: rgba(99, 102, 241, 0.05);
-      border: 1px solid rgba(99, 102, 241, 0.2);
-      border-radius: 12px;
-      padding: 16px 20px;
-      margin-bottom: 24px;
-      max-width: 600px;
-      width: 100%;
-      text-align: center;
-      transition: all var(--transition-speed);
-    }
-    .notice-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: #a5b4fc;
-      margin-bottom: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-    .notice-title .icon {
-      width: 14px;
-      height: 14px;
-    }
-    .notice-text {
-      font-size: 12px;
-      color: var(--text-secondary);
-      line-height: 1.5;
-      margin-bottom: 12px;
-    }
-    .checkbox-container {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      font-size: 12.5px;
-      color: var(--text-primary);
-      cursor: pointer;
-      -webkit-user-select: none;
-      user-select: none;
-    }
-    .checkbox-container input {
-      cursor: pointer;
-      width: 16px;
-      height: 16px;
-      accent-color: var(--accent);
-    }
-    
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      20%, 60% { transform: translateX(-6px); }
-      40%, 80% { transform: translateX(6px); }
-    }
-    .shake {
-      animation: shake 0.4s ease-in-out;
-    }
-
-    /* GradCAM Heatmap Display */
-    .gradcam-image-label {
-      font-size: 11px;
-      color: var(--text-secondary);
-      margin-bottom: 6px;
+      border: 1px solid var(--divider);
       font-weight: 500;
     }
 
-    .gradcam-section {
-      margin-top: 20px;
-      padding-top: 16px;
-      border-top: 1px solid var(--border-color);
-    }
+    /* ---------- Upload landing -------------------------------------- */
+    #view-landing { display: grid; gap: var(--space-6); }
 
-    .gradcam-section-title {
-      font-weight: 600;
-      font-size: 12px;
-      margin-bottom: 10px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
+    .lead {
+      color: var(--text-secondary);
+      max-width: 62ch;
+      line-height: 1.6;
+      font-size: 15px;
     }
+    .lead strong { color: var(--text-primary); font-weight: 600; }
 
-    .gradcam-container {
+    .drop-zone {
       display: flex;
       flex-direction: column;
-      gap: 12px;
-    }
-
-    .gradcam-image-wrapper {
-      position: relative;
-      border-radius: 10px;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
-      background-color: #000;
-    }
-
-    .gradcam-image-wrapper img {
-      width: 100%;
-      display: block;
-      border-radius: 10px;
-    }
-
-    .gradcam-caption {
-      font-size: 11px;
-      color: var(--text-muted);
-      line-height: 1.5;
-      margin-top: 6px;
-      font-style: italic;
-    }
-
-    .gradcam-legend {
-      display: flex;
       align-items: center;
-      gap: 8px;
-      margin-top: 8px;
-      margin-bottom: 4px;
+      justify-content: center;
+      gap: var(--space-3);
+      padding: var(--space-12) var(--space-6);
+      background: var(--surface-card);
+      border: 2px dashed var(--divider-strong);
+      border-radius: var(--radius-lg);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+      text-align: center;
     }
-
-    .gradcam-legend-bar {
-      width: 120px;
-      height: 10px;
-      border-radius: 5px;
-      background: linear-gradient(to right, #0000ff, #00ffff, #00ff00, #ffff00, #ff0000);
-      border: 1px solid rgba(255, 255, 255, 0.15);
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--accent-blue);
+      background: var(--accent-blue-soft);
     }
+    .drop-zone svg { width: 40px; height: 40px; color: var(--text-tertiary); }
+    .drop-zone .drop-primary { font-size: 17px; font-weight: 500; color: var(--text-primary); }
+    .drop-zone .drop-secondary { font-size: 13px; color: var(--text-tertiary); }
 
-    .gradcam-legend-labels {
-      display: flex;
-      justify-content: space-between;
-      width: 120px;
-      font-size: 9px;
-      color: var(--text-muted);
-      font-weight: 500;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
+    /* Sample thumbnails — kept small; each opens as if uploaded */
+    .samples { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--space-3); }
+    .sample-tile {
+      display: flex; flex-direction: column; align-items: flex-start;
+      gap: var(--space-1);
+      padding: var(--space-4);
+      background: var(--surface-card);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius);
+      text-align: left; width: 100%;
+      transition: border-color 0.15s ease, transform 0.15s ease;
     }
+    .sample-tile:hover { border-color: var(--divider-strong); }
+    .sample-tile-title { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+    .sample-tile-desc  { font-size: 12.5px; color: var(--text-tertiary); }
 
-    .gradcam-pair {
+    /* ---------- Processing ------------------------------------------ */
+    #view-processing {
+      display: none;
+      flex-direction: column; align-items: center; justify-content: center;
+      gap: var(--space-4);
+      padding: var(--space-12) 0;
+    }
+    #view-processing.active { display: flex; }
+    .spinner {
+      width: 34px; height: 34px;
+      border: 3px solid var(--divider);
+      border-top-color: var(--accent-blue);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .processing-title { font-size: 17px; font-weight: 500; }
+    .processing-subtitle { font-size: 13.5px; color: var(--text-tertiary); }
+
+    /* ---------- Results view --------------------------------------- */
+    #view-results { display: none; }
+    #view-results.active { display: grid; gap: var(--space-6); }
+
+    .file-strip {
+      display: flex; align-items: center; gap: var(--space-4);
+      padding: var(--space-3) var(--space-4);
+      background: var(--surface-card);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius);
+    }
+    .file-strip img {
+      width: 56px; height: 56px; object-fit: cover; border-radius: var(--radius-sm);
+      background: var(--surface-recessed);
+    }
+    .file-strip .fname {
+      font-weight: 500; font-size: 14px; margin-bottom: 2px;
+      overflow-wrap: anywhere;
+    }
+    .file-strip .fmeta { font-size: 12.5px; color: var(--text-tertiary); }
+    .file-strip .actions { margin-left: auto; }
+    .btn-secondary {
+      padding: 8px 14px;
+      font-size: 13px; font-weight: 500;
+      background: var(--surface-recessed);
+      color: var(--text-primary);
+      border-radius: 8px;
+      border: 1px solid var(--divider);
+    }
+    .btn-secondary:hover { background: var(--surface-elevated); }
+
+    /* --- Top summary --- */
+    .summary {
+      background: var(--surface-card);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-lg);
+      padding: var(--space-6);
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      gap: var(--space-4);
+      box-shadow: var(--shadow-card);
+    }
+    .summary-header {
+      display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap;
+    }
+    .summary-label {
+      font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--text-tertiary); font-weight: 600;
+    }
+    .trigger-basis {
+      display: inline-flex; align-items: center; gap: var(--space-2);
+      padding: var(--space-3) var(--space-4);
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue);
+      border-radius: var(--radius);
+      font-size: 13.5px; font-weight: 500;
+      line-height: 1.4;
+    }
+    .verdict-pill {
+      display: inline-flex; align-items: center;
+      padding: 6px 14px;
+      font-size: 13px; font-weight: 600; letter-spacing: 0.01em;
+      border-radius: 999px;
+      background: var(--verdict-inconclusive-bg);
+      color: var(--verdict-inconclusive-fg);
+    }
+    .verdict-pill.deepfake { background: var(--verdict-df-bg); color: var(--verdict-df-fg); }
+    .verdict-pill.ai_generated { background: var(--verdict-ai-bg); color: var(--verdict-ai-fg); }
+    .verdict-pill.conflicting_evidence { background: var(--verdict-conflict-bg); color: var(--verdict-conflict-fg); }
+    .verdict-pill.inconclusive { background: var(--verdict-inconclusive-bg); color: var(--verdict-inconclusive-fg); }
+
+    .summary-title {
+      font-size: 28px; font-weight: 600; letter-spacing: -0.01em;
+      line-height: 1.15;
     }
 
-    @media (max-width: 640px) {
-      .gradcam-pair {
-        grid-template-columns: 1fr;
-      }
+    .composite-score {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: baseline;
+      gap: var(--space-4);
+    }
+    .composite-label {
+      font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--text-tertiary); font-weight: 600;
+    }
+    .composite-value {
+      font-size: 40px; font-weight: 500; letter-spacing: -0.02em;
+      color: var(--text-primary); font-variant-numeric: tabular-nums;
+    }
+    .score-bar {
+      grid-column: 1 / -1;
+      height: 6px;
+      background: var(--score-track);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .score-bar-fill {
+      height: 100%;
+      background: var(--score-fill);
+      transition: width 0.4s ease;
+    }
+    .composite-caption {
+      grid-column: 1 / -1;
+      font-size: 12.5px;
+      color: var(--text-tertiary);
+      line-height: 1.5;
+    }
+
+    .summary-explanation {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--divider);
+    }
+
+    /* --- Evidence cards --- */
+    .evidence-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: var(--space-4);
+    }
+    .evidence-card {
+      background: var(--surface-card);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius);
+      padding: var(--space-5);
+      display: grid;
+      gap: var(--space-3);
+      box-shadow: var(--shadow-card);
+    }
+    .evidence-card h3 {
+      margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.005em;
+      display: flex; align-items: center; gap: var(--space-2);
+    }
+    .status-chip {
+      display: inline-flex; align-items: center;
+      padding: 3px 10px;
+      font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em;
+      text-transform: uppercase;
+      border-radius: 999px;
+      color: var(--state-inconclusive);
+      background: var(--state-inconclusive-soft);
+      white-space: nowrap;
+    }
+    .status-chip.supporting {
+      color: var(--state-supporting); background: var(--state-supporting-soft);
+    }
+    .status-chip.contradictory {
+      color: var(--state-contradictory); background: var(--state-contradictory-soft);
+    }
+    .status-chip.inconclusive,
+    .status-chip.not_detected,
+    .status-chip.no_match,
+    .status-chip.unavailable {
+      color: var(--state-inconclusive); background: var(--state-inconclusive-soft);
+    }
+    .card-detail {
+      font-size: 13.5px; color: var(--text-secondary); line-height: 1.5;
+    }
+    .card-metrics {
+      display: grid; grid-template-columns: max-content 1fr; column-gap: var(--space-4); row-gap: 2px;
+      font-size: 12.5px;
+    }
+    .card-metrics dt { color: var(--text-tertiary); }
+    .card-metrics dd { margin: 0; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+    /* --- Deepfake card (conditional) --- */
+    .deepfake-card {
+      background: var(--surface-card);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-lg);
+      padding: var(--space-6);
+      display: grid; gap: var(--space-4);
+      box-shadow: var(--shadow-card);
+    }
+    .deepfake-card h2 {
+      margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.005em;
+    }
+    .indicator-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: var(--space-4);
+    }
+    .indicator {
+      padding: var(--space-4);
+      background: var(--surface-recessed);
+      border-radius: var(--radius);
+      display: grid; gap: var(--space-2);
+    }
+    .indicator-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+    .indicator-state { font-size: 13px; font-weight: 500; }
+    .indicator-state.detected { color: var(--state-supporting); }
+    .indicator-state.not-detected { color: var(--state-inconclusive); }
+    .indicator-metric { font-size: 12px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+    .withheld-note {
+      padding: var(--space-4);
+      background: var(--surface-recessed);
+      border-radius: var(--radius);
+      color: var(--text-secondary);
+      font-size: 13.5px;
+    }
+
+    /* --- Advanced disclosure --- */
+    details.advanced {
+      background: var(--surface-card);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    details.advanced > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: var(--space-4) var(--space-5);
+      font-size: 13.5px; font-weight: 500;
+      color: var(--text-primary);
+      display: flex; align-items: center; gap: var(--space-2);
+    }
+    details.advanced > summary::-webkit-details-marker { display: none; }
+    details.advanced > summary::before {
+      content: "▶";
+      font-size: 10px; color: var(--text-tertiary);
+      transition: transform 0.15s ease;
+      display: inline-block;
+    }
+    details.advanced[open] > summary::before { transform: rotate(90deg); }
+    details.advanced > summary:hover { background: var(--surface-recessed); }
+    .advanced-body {
+      padding: 0 var(--space-5) var(--space-5);
+      display: grid; gap: var(--space-4);
+    }
+    .advanced-body h4 {
+      font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--text-tertiary); margin: var(--space-3) 0 var(--space-2); font-weight: 600;
+    }
+    .kv {
+      display: grid; grid-template-columns: max-content 1fr; column-gap: var(--space-4); row-gap: 3px;
+      font-size: 12.5px;
+    }
+    .kv dt { color: var(--text-tertiary); }
+    .kv dd { margin: 0; color: var(--text-primary); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .digest {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 11.5px; word-break: break-all; color: var(--text-secondary);
+      padding: var(--space-3);
+      background: var(--surface-recessed);
+      border-radius: var(--radius-sm);
+    }
+    .heatmap-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: var(--space-4);
+    }
+    .heatmap-frame {
+      padding: var(--space-3);
+      background: var(--surface-recessed);
+      border-radius: var(--radius);
+      display: grid; gap: var(--space-2);
+    }
+    .heatmap-frame img { width: 100%; border-radius: var(--radius-sm); display: block; }
+    .heatmap-caption { font-size: 12px; color: var(--text-tertiary); }
+    .subtable {
+      width: 100%; border-collapse: collapse; font-size: 12.5px;
+    }
+    .subtable th, .subtable td {
+      padding: 6px 10px; text-align: left;
+      border-bottom: 1px solid var(--divider);
+    }
+    .subtable th { color: var(--text-tertiary); font-weight: 500; }
+
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag {
+      padding: 3px 8px; font-size: 11.5px;
+      background: var(--surface-recessed); border: 1px solid var(--divider);
+      border-radius: 999px; color: var(--text-secondary);
+    }
+
+    .scope-note {
+      font-size: 11.5px; color: var(--text-tertiary);
+      padding: var(--space-3);
+      background: var(--surface-recessed);
+      border-radius: var(--radius-sm);
+      line-height: 1.5;
+    }
+
+    footer {
+      padding-top: var(--space-8);
+      font-size: 12px; color: var(--text-tertiary);
+      text-align: center;
+    }
+
+    [hidden] { display: none !important; }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
     }
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#view-results">Skip to results</a>
 
-  <!-- SVGs Symbol Store -->
-  <svg class="hidden">
-    <symbol id="icon-plus" viewBox="0 0 24 24">
-      <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
-    </symbol>
-    <symbol id="icon-chevron" viewBox="0 0 24 24">
-      <path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/>
-    </symbol>
-    <symbol id="icon-file-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-      <polyline points="17 8 12 3 7 8"/>
-      <line x1="12" y1="3" x2="12" y2="15"/>
-    </symbol>
-    <symbol id="icon-shield-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-      <line x1="12" y1="8" x2="12" y2="12"/>
-      <line x1="12" y1="16" x2="12.01" y2="16"/>
-    </symbol>
-    <symbol id="icon-alert-triangle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-      <line x1="12" y1="9" x2="12" y2="13"/>
-      <line x1="12" y1="17" x2="12.01" y2="17"/>
-    </symbol>
-    <symbol id="icon-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-      <polyline points="22 4 12 14.01 9 11.01"/>
-    </symbol>
-    <symbol id="icon-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-      <circle cx="8.5" cy="8.5" r="1.5"/>
-      <polyline points="21 15 16 10 5 21"/>
-    </symbol>
-    <symbol id="icon-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="12" cy="12" r="10"/>
-      <line x1="12" y1="16" x2="12" y2="12"/>
-      <line x1="12" y1="8" x2="12.01" y2="8"/>
-    </symbol>
-    <symbol id="icon-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="12" cy="12" r="3"/>
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-    </symbol>
-  </svg>
-
-  <!-- SIDEBAR -->
-  <aside class="sidebar">
-    <div class="sidebar-header">
-      <div class="sidebar-title">Seeing through Deepfakes</div>
-      <div class="sidebar-subtitle">M.Sc. Proof of Concept</div>
-    </div>
-    
-    <div class="sidebar-content">
-      <button class="btn-new-chat" id="btn-new-chat">
-        <svg class="icon"><use href="#icon-plus"/></svg>
-        New Analysis
-      </button>
-
-      <!-- Session History Only -->
-      <div class="sidebar-section-title">🕒 Analysis History</div>
-      <div class="history-list" id="history-list">
-        <!-- Dynamic history items go here -->
-        <div class="history-item empty" id="history-empty">
-          <span class="history-empty-text">No files analysed yet in this session.</span>
+  <div class="page">
+    <header class="site-header">
+      <div>
+        <div class="site-title">Seeing through Deepfakes</div>
+        <div class="site-subtitle">
+          Three-level decision-support pipeline: inferential score, transparency-evidence integration, and conditional deepfake indicators.
         </div>
       </div>
-    </div>
-  </aside>
-
-  <!-- MAIN AREA -->
-  <main class="main-container">
-    <!-- Header -->
-    <header class="main-header">
-      <div>Active Pipeline</div>
-      <div class="active-config-badge" id="active-badge">
-        Strategy: Weighted Average | Threshold: 0.55
+      <div class="site-badges" aria-label="framing">
+        <span class="badge">Decision support</span>
+        <span class="badge">Not forensic proof</span>
       </div>
     </header>
 
-    <!-- Workspace -->
-    <section class="workspace" id="workspace-scroll-container">
-      <div class="content-width">
-        
-        <!-- 1. EMPTY STATE (Default Upload screen) -->
-        <div class="empty-state" id="view-empty">
-          <div class="logo-container">
-            <svg class="logo-icon" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM12 17.5C12.8284 17.5 13.5 16.8284 13.5 16C13.5 15.1716 12.8284 14.5 12 14.5C11.1716 14.5 10.5 15.1716 10.5 16C10.5 16.8284 11.1716 17.5 12 17.5ZM12 13C12.5523 13 13 12.5523 13 12V7C13 6.44772 12.5523 6 12 6C11.4477 6 11 6.44772 11 7V12C11 12.5523 11.4477 13 12 13Z"/>
-            </svg>
-          </div>
-          <h1 class="empty-title">Seeing through Deepfakes</h1>
-          <p class="empty-subtitle">Upload any image to execute content provenance checks, ViT deep learning classifiers, and face landmark retrieval to check if it's real or AI-generated.</p>
-          
-          <!-- AI Analysis Notice Card -->
-          <div class="notice-card" id="notice-card">
-            <div class="notice-title">
-              <svg class="icon"><use href="#icon-alert-triangle"/></svg>
-              AI Analysis Notice
-            </div>
-            <div class="notice-text">
-              This system uses advanced probabilistic machine learning models and EXIF heuristics to estimate the likelihood of AI generation or manipulation. It does not provide absolute proof and should be used as an evaluation aid.
-            </div>
-            <label class="checkbox-container">
-              <input type="checkbox" id="chk-notice">
-              <span>I understand this is an AI prediction, not proof</span>
-            </label>
-          </div>
+    <main id="app">
+      <!-- ==================== Landing view ==================== -->
+      <section id="view-landing" aria-label="Upload an image">
+        <p class="lead">
+          Upload an image to run a multi-signal AI-origin assessment.
+          Level 1 is a <strong>face-aware visual inferential AI-origin
+          score</strong> (whole-image + face-crop, max). It is combined at
+          Level 2 with three typed transparency streams — <strong>C2PA
+          provenance</strong>, <strong>Adobe TrustMark watermarks</strong>,
+          and <strong>SHA-256 registry lookups</strong> — to produce an
+          overall AI-origin assessment. Conventional (unauthenticated)
+          metadata is shown as parallel <strong>contextual</strong>
+          evidence but does not, on its own, decide AI origin. A conditional
+          person or place assessment is only run when the overall AI-origin
+          evidence is supported.
+        </p>
 
-          <!-- Drop Zone -->
-          <div class="drop-zone" id="drop-zone">
-            <input type="file" id="file-input" class="hidden" accept=".png,.jpg,.jpeg,.webp">
-            <div class="drop-icon-wrapper">
-              <svg class="icon drop-icon"><use href="#icon-file-up"/></svg>
-            </div>
-            <div class="drop-text-primary">Drag and drop your photo here</div>
-            <div class="drop-text-secondary">or click to browse from files</div>
-          </div>
+        <div class="drop-zone" id="drop-zone" tabindex="0" role="button" aria-label="Upload image">
+          <input type="file" id="file-input" accept=".png,.jpg,.jpeg,.webp,.bmp,.tiff,.tif,.gif,.heic" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <div class="drop-primary">Drop an image, or click to select</div>
+          <div class="drop-secondary">Accepted formats: PNG, JPEG, WebP, BMP, TIFF, GIF, HEIC. Maximum size 25&nbsp;MB.</div>
+        </div>
 
-          <!-- Suggestions -->
-          <div class="suggestions">
-            <div class="suggestion-tile" data-tag="Real Image">
-              <div class="suggestion-title">📷 Real Camera Photo</div>
-              <div class="suggestion-desc">Checks for camera EXIF metadata and consistent noise.</div>
-            </div>
-            <div class="suggestion-tile" data-tag="AI Image">
-              <div class="suggestion-title">🤖 Midjourney/DALL-E Image</div>
-              <div class="suggestion-desc">Identifies visual synth artifacts and software software tags.</div>
-            </div>
+        <section aria-labelledby="samples-title">
+          <h3 id="samples-title" style="font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-tertiary); margin:0 0 var(--space-3);">Try a bundled sample</h3>
+          <div class="samples" id="samples-grid" aria-live="polite">
+            <!-- Populated on load; empty if no /samples endpoint -->
+          </div>
+        </section>
+      </section>
+
+      <!-- ==================== Processing view ==================== -->
+      <section id="view-processing" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <div class="processing-title">Analysing image</div>
+        <div class="processing-subtitle" id="processing-subtitle">Running metadata, visual classifier, watermark, hash and provenance checks…</div>
+      </section>
+
+      <!-- ==================== Results view ==================== -->
+      <section id="view-results" aria-label="Analysis results">
+        <!-- Uploaded file strip -->
+        <div class="file-strip">
+          <img id="res-file-thumb" alt="">
+          <div>
+            <div class="fname" id="res-file-name">image</div>
+            <div class="fmeta" id="res-file-meta"></div>
+          </div>
+          <div class="actions">
+            <button class="btn-secondary" id="btn-analyse-another">Analyse another</button>
           </div>
         </div>
 
-        <!-- 2. PROCESSING / LOADING STATE -->
-        <div class="processing-state" id="view-processing">
-          <div class="spinner"></div>
-          <div class="processing-title" id="processing-title">Analysing Image</div>
-          <div class="processing-subtitle" id="processing-subtitle">Initializing modules...</div>
-        </div>
+        <!-- Top summary card -->
+        <section class="summary" aria-labelledby="verdict-title">
+          <!--
+            Two-panel summary: the Level-2 OVERALL AI-origin assessment
+            (verdict pill + title) is deliberately separated from the
+            Level-1 INFERENTIAL AI-origin score (percentage). They
+            answer different questions and can disagree; a mapped
+            watermark or an AI-labelled hash match can raise the
+            overall assessment to AI Supported even when the
+            inferential score is low.
+          -->
+          <div class="summary-header">
+            <div class="summary-label">Overall AI-origin assessment</div>
+            <span class="verdict-pill" id="verdict-pill">Inconclusive</span>
+          </div>
+          <div class="summary-title" id="verdict-title">Inconclusive</div>
 
-        <!-- 3. CHAT THREAD (RESULT DISPLAY) -->
-        <div class="chat-thread" id="view-results">
-          
-          <!-- User message (Image preview) -->
-          <div class="chat-bubble user">
-            <div class="chat-bubble-content">
-              <img class="user-image-preview" id="res-user-img" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="Uploaded photo">
-              <div class="user-image-name" id="res-user-filename">image_name.jpg</div>
+          <!-- Trigger basis: named only when AI_SUPPORTED was reached
+               through provenance / watermark / hash even though the
+               inferential score is below the Level-1 threshold. -->
+          <div class="trigger-basis" id="trigger-basis" hidden></div>
+
+          <div class="composite-score" aria-label="Visual inferential AI-origin score">
+            <div>
+              <div class="composite-label">Level 1 visual inferential AI-origin score (P<sub>v</sub><sup>*</sup>(AI))</div>
+              <div class="composite-caption">
+                Face-aware visual inferential score: <code>max(P(AI)<sub>v</sub>, P(AI)<sub>vcf</sub>)</code> when a valid face crop exists, otherwise the whole-image score alone. Conventional metadata is shown as parallel contextual evidence on the Metadata &amp; Provenance card and does <strong>not</strong> alter this score in the MSc-canonical configuration. This is a decision-support signal, <strong>not</strong> a calibrated probability of authenticity.
+              </div>
             </div>
+            <div class="composite-value" id="composite-value" aria-live="polite">0%</div>
+            <div class="score-bar"><div class="score-bar-fill" id="score-bar-fill" style="width:0%"></div></div>
           </div>
 
-          <!-- Assistant response (Analysis Breakdown) -->
-          <div class="chat-bubble assistant">
-            <div class="chat-avatar assistant">AI</div>
-            <div class="chat-bubble-content">
-              
-              <!-- Verdict Banner -->
-              <div class="verdict-card" id="res-verdict-card">
-                <div class="verdict-icon-container">
-                  <!-- icon dynamically swapped -->
-                  <svg class="verdict-icon" id="res-verdict-icon"><use href="#icon-shield-alert"/></svg>
-                </div>
-                <div class="verdict-details">
-                  <div class="verdict-title" id="res-verdict-title">Probable Deepfake</div>
-                  <div class="verdict-desc" id="res-verdict-desc">Analysis indicates AI-generated pixel manipulation with a high likelihood.</div>
-                </div>
-              </div>
+          <div class="summary-explanation" id="summary-explanation">Awaiting analysis.</div>
+        </section>
 
-              <!-- Combined Score Gauges -->
-              <div class="score-card">
-                <div class="score-header-title">📊 Decision Engine Output</div>
-                <div class="gauge-container">
-                  <div class="gauge-row">
-                    <div class="gauge-label">Probability AI-Generated</div>
-                    <div class="gauge-bar-outer">
-                      <div class="gauge-bar-inner ai" id="gauge-ai-bar"></div>
-                    </div>
-                    <div class="gauge-value text-warning" id="gauge-ai-val">0.0%</div>
-                  </div>
-                  <div class="gauge-row">
-                    <div class="gauge-label">Probability Real Image</div>
-                    <div class="gauge-bar-outer">
-                      <div class="gauge-bar-inner real" id="gauge-real-bar"></div>
-                    </div>
-                    <div class="gauge-value text-success" id="gauge-real-val">0.0%</div>
-                  </div>
-                </div>
-              </div>
+        <!-- Four evidence cards — always shown -->
+        <section class="evidence-grid" aria-label="Transparency components">
+          <!-- Visual -->
+          <article class="evidence-card" aria-labelledby="ev-visual-h">
+            <h3 id="ev-visual-h">
+              Visual Detection <span class="status-chip" id="ev-visual-status">inconclusive</span>
+            </h3>
+            <div class="card-detail" id="ev-visual-detail">Awaiting analysis.</div>
+            <dl class="card-metrics" id="ev-visual-metrics"></dl>
+          </article>
 
-              <!-- Collapsible Accordion sections -->
-              <div class="accordion">
-                
-                <!-- 1. Metadata Module -->
-                <div class="accordion-item" id="acc-meta">
-                  <div class="accordion-header">
-                    <div class="accordion-header-left">
-                      <span>📁 Metadata Module Explainability</span>
-                    </div>
-                    <svg class="accordion-header-icon icon"><use href="#icon-chevron"/></svg>
-                  </div>
-                  <div class="accordion-body">
-                    <div class="accordion-content">
-                      <div class="probability-row">
-                        <span>Metadata AI Probability:</span>
-                        <strong class="text-warning" id="meta-prob-val">0.0%</strong>
-                      </div>
+          <!-- Metadata & Provenance -->
+          <article class="evidence-card" aria-labelledby="ev-meta-h">
+            <h3 id="ev-meta-h">
+              Metadata &amp; Provenance <span class="status-chip" id="ev-meta-status">inconclusive</span>
+            </h3>
+            <div class="card-detail" id="ev-meta-detail">Awaiting analysis.</div>
+            <dl class="card-metrics" id="ev-meta-metrics"></dl>
+          </article>
 
-                      <!-- C2PA provenance panel — separate evidence
-                           object from the heuristic metadata flags
-                           below. A raw C2PA marker in EXIF is NOT the
-                           same thing as a cryptographically valid
-                           manifest, and neither is a substitute for
-                           the visual classifier's opinion. -->
-                      <div class="prov-panel" id="prov-panel">
-                        <div class="prov-panel-header">
-                          <span class="prov-title">🛡️ C2PA Provenance</span>
-                          <span class="prov-pill" id="prov-status-pill">…</span>
-                          <span class="prov-pill" id="prov-origin-pill">…</span>
-                          <span class="prov-pill prov-signer-pill-hidden" id="prov-signer-pill">…</span>
-                        </div>
-                        <p class="prov-rationale" id="prov-rationale">
-                          Awaiting analysis.
-                        </p>
-                        <dl class="prov-details hidden" id="prov-details">
-                          <!-- populated dynamically -->
-                        </dl>
-                        <p class="prov-footnote">
-                          Even a valid manifest only proves the signer's assertion — not that the image is (or is not) truly AI-generated.
-                        </p>
-                      </div>
+          <!-- Watermark -->
+          <article class="evidence-card" aria-labelledby="ev-wm-h">
+            <h3 id="ev-wm-h">
+              Watermark <span class="status-chip" id="ev-wm-status">inconclusive</span>
+            </h3>
+            <div class="card-detail" id="ev-wm-detail">Awaiting analysis.</div>
+            <dl class="card-metrics" id="ev-wm-metrics"></dl>
+          </article>
 
-                      <div class="accordion-section-label">Heuristic EXIF/binary indicators (unverified):</div>
-                      <!-- Flags -->
-                      <div class="badge-grid" id="meta-badges">
-                        <!-- Badges dynamically added -->
-                      </div>
+          <!-- Hash & Registry -->
+          <article class="evidence-card" aria-labelledby="ev-hash-h">
+            <h3 id="ev-hash-h">
+              Hash &amp; Registry <span class="status-chip" id="ev-hash-status">inconclusive</span>
+            </h3>
+            <div class="card-detail" id="ev-hash-detail">Awaiting analysis.</div>
+            <dl class="card-metrics" id="ev-hash-metrics"></dl>
+          </article>
+        </section>
 
-                      <div class="accordion-section-label">Decision Rationale:</div>
-                      <ul class="rationale-list" id="meta-rationale">
-                        <!-- Items dynamically added -->
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- 1b. Watermark Evidence (scheme-specific: Adobe TrustMark) -->
-                <!--
-                  Reports whether the image carries an Adobe TrustMark
-                  watermark. Scoped, non-authoritative, NOT fed into the
-                  fusion formula — a negative result means only "no
-                  supported TrustMark watermark was decoded", never
-                  "no watermark exists", "not AI-generated" or "real".
-                -->
-                <div class="accordion-item" id="acc-watermark">
-                  <div class="accordion-header">
-                    <div class="accordion-header-left">
-                      <span>💧 Watermark Evidence</span>
-                    </div>
-                    <svg class="accordion-header-icon icon"><use href="#icon-chevron"/></svg>
-                  </div>
-                  <div class="accordion-body">
-                    <div class="accordion-content">
-                      <div class="prov-panel" id="wm-panel">
-                        <div class="prov-panel-header">
-                          <span class="prov-title">💧 <span id="wm-scheme">Adobe TrustMark</span></span>
-                          <span class="prov-pill" id="wm-status-pill">…</span>
-                          <span class="prov-pill prov-signer-pill-hidden" id="wm-variant-pill">…</span>
-                          <span class="prov-pill prov-signer-pill-hidden" id="wm-schema-pill">…</span>
-                        </div>
-                        <p class="prov-rationale" id="wm-rationale">
-                          Awaiting analysis.
-                        </p>
-                        <dl class="prov-details hidden" id="wm-details">
-                          <!-- populated dynamically -->
-                        </dl>
-                        <p class="prov-footnote" id="wm-scope">
-                          <!-- populated dynamically with the scope statement -->
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- 1c. Hash Evidence (SHA-256 byte-exact) -->
-                <!--
-                  Reports whether the uploaded bytes match a previously
-                  registered SHA-256 digest. Byte-exact only: any
-                  recompression, metadata edit or single-bit change
-                  normally alters the digest. A no-match result is
-                  INCONCLUSIVE — never rendered as "not AI-generated"
-                  or "real". Not fed into the fusion formula.
-                -->
-                <div class="accordion-item" id="acc-hash">
-                  <div class="accordion-header">
-                    <div class="accordion-header-left">
-                      <span>🔗 Hash Evidence</span>
-                    </div>
-                    <svg class="accordion-header-icon icon"><use href="#icon-chevron"/></svg>
-                  </div>
-                  <div class="accordion-body">
-                    <div class="accordion-content">
-                      <div class="prov-panel" id="hash-panel">
-                        <div class="prov-panel-header">
-                          <span class="prov-title">🔗 <span id="hash-scheme">SHA-256 byte-exact hash</span></span>
-                          <span class="prov-pill" id="hash-status-pill">…</span>
-                          <span class="prov-pill prov-signer-pill-hidden" id="hash-origin-pill">…</span>
-                        </div>
-                        <p class="prov-rationale" id="hash-rationale">
-                          Awaiting analysis.
-                        </p>
-                        <dl class="prov-details hidden" id="hash-details">
-                          <!-- populated dynamically -->
-                        </dl>
-                        <p class="prov-footnote" id="hash-scope">
-                          <!-- populated dynamically with the scope statement -->
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- 2. Visual Classifier Module -->
-                <div class="accordion-item" id="acc-visual">
-                  <div class="accordion-header">
-                    <div class="accordion-header-left">
-                      <span>🖼️ Visual Classifier Explainability</span>
-                    </div>
-                    <svg class="accordion-header-icon icon"><use href="#icon-chevron"/></svg>
-                  </div>
-                  <div class="accordion-body">
-                    <div class="accordion-content">
-                      <div class="visual-whole-score">
-                        <div class="visual-score-row">
-                          <span>Whole Image Score (P-AI):</span>
-                          <strong id="vis-whole-prob-val">0.0%</strong>
-                        </div>
-                        <div class="visual-verdict-row">
-                          <span>Prediction Verdict:</span>
-                          <span id="vis-whole-verdict-val" class="visual-verdict-value">Real</span>
-                        </div>
-                      </div>
-
-                      <!-- Cropped face panel (conditional) -->
-                      <div id="vis-face-crop-card" class="hidden">
-                        <div class="visual-face-crop-title">👤 Cropped Face Region Analysis:</div>
-                        <div class="nested-face-card">
-                          <img class="nested-face-img" id="vis-face-crop-img" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="Cropped face">
-                          <div class="nested-face-details">
-                            <div class="nested-face-prob-row">
-                              <span>Face Region AI Probability:</span>
-                              <strong id="vis-face-prob-val">0.0%</strong>
-                            </div>
-                            <div class="nested-face-verdict-row">
-                              <span>Face Verdict:</span>
-                              <span id="vis-face-verdict-val" class="nested-face-verdict">Real</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <!-- Scores Breakdown Table -->
-                      <div class="vis-scores-title">ViT Outputs (Whole Image):</div>
-                      <table class="info-table" id="vis-scores-table">
-                        <thead>
-                          <tr>
-                            <th>Class Label</th>
-                              <th class="vis-scores-probability">Probability</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <!-- Dynamic rows -->
-                        </tbody>
-                      </table>
-
-                      <!-- GradCAM Heatmap Section -->
-                      <div class="gradcam-section" id="gradcam-whole-section">
-                        <div class="gradcam-section-title">🔥 GradCAM Attention Heatmap</div>
-                        <div class="gradcam-container">
-                          <div class="gradcam-image-wrapper">
-                            <img id="gradcam-whole-img" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="GradCAM heatmap overlay">
-                          </div>
-                          <div class="gradcam-legend">
-                            <div>
-                              <div class="gradcam-legend-bar"></div>
-                              <div class="gradcam-legend-labels">
-                                <span>Low</span>
-                                <span>High</span>
-                              </div>
-                            </div>
-                          </div>
-                          <div class="gradcam-caption">
-                            Warm regions (yellow/red) indicate areas the ViT model focuses on most when making its prediction. Cool regions (blue) have less influence on the classification score.
-                          </div>
-                        </div>
-                      </div>
-
-                      <!-- GradCAM for Cropped Face -->
-                      <div class="gradcam-section hidden" id="gradcam-face-section">
-                        <div class="gradcam-section-title">👤🔥 Face Region GradCAM</div>
-                        <div class="gradcam-container">
-                          <div class="gradcam-pair">
-                            <div>
-                              <div class="gradcam-image-label">Cropped Face</div>
-                              <div class="gradcam-image-wrapper">
-                                <img id="gradcam-face-original-img" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="Cropped face">
-                              </div>
-                            </div>
-                            <div>
-                              <div class="gradcam-image-label">GradCAM Overlay</div>
-                              <div class="gradcam-image-wrapper">
-                                <img id="gradcam-face-heatmap-img" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="Face GradCAM heatmap">
-                              </div>
-                            </div>
-                          </div>
-                          <div class="gradcam-caption">
-                            Side-by-side comparison of the cropped face region and where the model focuses its attention. This helps diagnose if the model is looking at facial features or surrounding context.
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- 3. Deepfake Classifier Module -->
-                <div class="accordion-item" id="acc-deepfake">
-                  <div class="accordion-header">
-                    <div class="accordion-header-left">
-                      <span>🎭 Deepfake Classifier Explainability</span>
-                    </div>
-                    <svg class="accordion-header-icon icon"><use href="#icon-chevron"/></svg>
-                  </div>
-                  <div class="accordion-body">
-                    <div class="accordion-content">
-                      <div id="df-not-run-msg" class="hidden">
-                        <div class="df-not-run-message">
-                          Deepfake Module was not executed because the decision engine classified this image as Real.
-                        </div>
-                      </div>
-                      
-                      <div id="df-results-content">
-                        <table class="info-table">
-                          <thead>
-                            <tr>
-                              <th>Classifier Sub-Module</th>
-                              <th>Output Result</th>
-                              <th class="text-align-right">Confidence</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            <tr>
-                              <td>YuNet Face Detection</td>
-                              <td id="df-val-face">No Face Detected</td>
-                              <td class="val" id="df-conf-face">-</td>
-                            </tr>
-                            <tr>
-                              <td>DINOv2 Landmark Search</td>
-                              <td id="df-val-landmark">None matched</td>
-                              <td class="val" id="df-conf-landmark">-</td>
-                            </tr>
-                          </tbody>
-                        </table>
-
-                        <!-- Landmark detail dropdown -->
-                        <div id="df-landmark-matches-section" class="df-landmark-matches-section hidden">
-                          <div class="df-landmark-matches-title">Retrieval Matches (FAISS Index):</div>
-                          <table class="info-table" id="df-landmark-matches-table">
-                            <thead>
-                              <tr>
-                                <th>Landmark / Identity</th>
-                                <th class="text-align-right">Matches</th>
-                                <th class="text-align-right;">Avg Similarity</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              <!-- Dynamic rows -->
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Limitation Note -->
-              <div class="limitation-note">
-                ⚠️ <strong>Limitation Note:</strong> This classification is based on probabilistic AI models and metadata heuristics. It should be used for informational purposes only and does not constitute definitive proof of authenticity or manipulation.
-              </div>
-
-              <!-- Upload another image button in bubble -->
-              <div class="actions-bar">
-                <button class="btn-secondary" id="btn-upload-another">
-                  <svg class="icon"><use href="#icon-file-up"/></svg>
-                  Analyse Another Image
-                </button>
-              </div>
-
-            </div>
+        <!-- Conditional deepfake card -->
+        <section class="deepfake-card" id="deepfake-section" aria-labelledby="df-title">
+          <div>
+            <h2 id="df-title">Deepfake-Relevant Assessment</h2>
+            <div class="card-detail" id="df-subtitle" style="margin-top:4px;">Awaiting analysis.</div>
           </div>
+          <div id="df-indicators"></div>
+          <p class="scope-note" id="df-scope-note">
+            Person and place indicators are reported separately. No composite deepfake probability is computed. YuNet face confidence and DINOv2 landmark cosine similarity are not calibrated on the same scale, and averaging them would not have a defensible interpretation.
+          </p>
+        </section>
 
-        </div>
+        <!-- Advanced disclosures — one per topic -->
+        <details class="advanced">
+          <summary>Advanced details: Level 1 visual inferential score</summary>
+          <div class="advanced-body">
+            <p class="card-detail">
+              The MSc-canonical Level 1 (2026-09-20) is a face-aware visual-only inferential AI-origin score: <code>P<sub>v</sub><sup>*</sup>(AI) = max(P(AI)<sub>v</sub>, P(AI)<sub>vcf</sub>)</code> when a face crop exists, else <code>P(AI)<sub>v</sub></code>. <code>I⁺</code> iff <code>P<sub>v</sub><sup>*</sup>(AI) ≥ θ<sub>v</sub></code>. The threshold θ<sub>v</sub> is selected on the combined_dataset <em>validation</em> split only (Youden's J, tie-break: higher threshold). Conventional metadata is <strong>contextual only</strong>: it is scored and displayed on the Metadata &amp; Provenance card but has zero effect on this score and cannot independently trigger AI-support at Level 2. The historical work-placement <code>WeightedAverageFusion</code> (metadata + visual, θ = 0.16) is preserved for reproducibility of the E1@0.16 and E6 run_03 archives but is not the deployed canonical Level 1.
+            </p>
+            <dl class="kv" id="adv-fusion-kv"></dl>
+          </div>
+        </details>
 
-      </div>
-    </section>
-  </main>
+        <details class="advanced">
+          <summary>Advanced details: Metadata and C2PA</summary>
+          <div class="advanced-body">
+            <h4>Metadata heuristic</h4>
+            <dl class="kv" id="adv-meta-features"></dl>
+            <h4>C2PA raw fields</h4>
+            <dl class="kv" id="adv-provenance-kv"></dl>
+          </div>
+        </details>
+
+        <details class="advanced">
+          <summary>Advanced details: Watermark</summary>
+          <div class="advanced-body">
+            <dl class="kv" id="adv-wm-kv"></dl>
+            <p class="scope-note" id="adv-wm-scope"></p>
+          </div>
+        </details>
+
+        <details class="advanced">
+          <summary>Advanced details: Hash and Registry</summary>
+          <div class="advanced-body">
+            <h4>Uploaded file digest</h4>
+            <div class="digest" id="adv-hash-digest">Awaiting analysis.</div>
+            <h4>Registry lookup</h4>
+            <dl class="kv" id="adv-hash-kv"></dl>
+            <p class="scope-note" id="adv-hash-scope"></p>
+          </div>
+        </details>
+
+        <details class="advanced">
+          <summary>Advanced details: Visual saliency and scores</summary>
+          <div class="advanced-body">
+            <h4>Occlusion saliency maps</h4>
+            <div class="heatmap-grid" id="adv-heatmaps"></div>
+            <h4>Whole-image classifier scores</h4>
+            <table class="subtable">
+              <thead><tr><th>Label</th><th>Probability</th></tr></thead>
+              <tbody id="adv-visual-scores"></tbody>
+            </table>
+            <h4 id="adv-crop-heading" hidden>Cropped-face classifier scores</h4>
+            <table class="subtable" id="adv-crop-scores-tbl" hidden>
+              <thead><tr><th>Label</th><th>Probability</th></tr></thead>
+              <tbody id="adv-crop-scores"></tbody>
+            </table>
+          </div>
+        </details>
+
+        <details class="advanced" id="adv-landmark-wrap">
+          <summary>Advanced details: Landmark retrieval</summary>
+          <div class="advanced-body">
+            <p class="scope-note">
+              The table below lists every candidate label the FAISS
+              index returned for this image, ordered by mean cosine
+              similarity of the top-k hits. Labels are the raw class
+              identifiers stored in the index (Google Landmarks v2-mini);
+              where a human-readable landmark name is available, it is
+              shown in the Place indicator card above.
+            </p>
+            <table class="subtable">
+              <thead><tr><th>Landmark class label (raw)</th><th>Mean cosine (top-k)</th></tr></thead>
+              <tbody id="adv-landmark-rows"></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+    </main>
+
+    <footer>
+      Seeing through Deepfakes · M.Sc. dissertation proof-of-concept · David Scerri, 2026.
+      This tool is a decision-support surface, not a forensic verdict.
+    </footer>
+  </div>
 
   <script>
-    // --- State management ---
-    let currentSessionHistory = [];
-    let activeResultId = null;
+    // ---------- DOM references -------------------------------------
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
-    // --- DOM Elements ---
-    const dropZone = document.getElementById('drop-zone');
-    const fileInput = document.getElementById('file-input');
-    const btnNewChat = document.getElementById('btn-new-chat');
-    const btnUploadAnother = document.getElementById('btn-upload-another');
-    const historyList = document.getElementById('history-list');
-    const historyEmpty = document.getElementById('history-empty');
-    const activeBadge = document.getElementById('active-badge');
-    const workspaceScroll = document.getElementById('workspace-scroll-container');
+    const dropZone = $('#drop-zone');
+    const fileInput = $('#file-input');
+    const viewLanding = $('#view-landing');
+    const viewProcessing = $('#view-processing');
+    const viewResults = $('#view-results');
+    const processingSubtitle = $('#processing-subtitle');
 
-    const viewEmpty = document.getElementById('view-empty');
-    const viewProcessing = document.getElementById('view-processing');
-    const viewResults = document.getElementById('view-results');
+    const btnAnother = $('#btn-analyse-another');
 
-    const processingTitle = document.getElementById('processing-title');
-    const processingSubtitle = document.getElementById('processing-subtitle');
-
-    // Result outputs
-    const resUserImg = document.getElementById('res-user-img');
-    const resUserFilename = document.getElementById('res-user-filename');
-    const resVerdictCard = document.getElementById('res-verdict-card');
-    const resVerdictIcon = document.getElementById('res-verdict-icon');
-    const resVerdictTitle = document.getElementById('res-verdict-title');
-    const resVerdictDesc = document.getElementById('res-verdict-desc');
-
-    const gaugeAiBar = document.getElementById('gauge-ai-bar');
-    const gaugeAiVal = document.getElementById('gauge-ai-val');
-    const gaugeRealBar = document.getElementById('gauge-real-bar');
-    const gaugeRealVal = document.getElementById('gauge-real-val');
-
-    // Accordion headers
-    document.querySelectorAll('.accordion-header').forEach(header => {
-      header.addEventListener('click', () => {
-        const item = header.parentElement;
-        const isActive = item.classList.contains('active');
-        
-        // Collapse all others
-        document.querySelectorAll('.accordion-item').forEach(i => {
-          i.classList.remove('active');
-          i.querySelector('.accordion-body').style.maxHeight = null;
-        });
-
-        if (!isActive) {
-          item.classList.add('active');
-          const body = item.querySelector('.accordion-body');
-          body.style.maxHeight = body.scrollHeight + "px";
-        }
-      });
-    });
-
-    // --- Checkbox Validation ---
-    const checkbox = document.getElementById('chk-notice');
-    const noticeCard = document.getElementById('notice-card');
-    
-    checkbox.addEventListener('change', () => {
-      if (checkbox.checked) {
-        noticeCard.style.borderColor = 'rgba(99, 102, 241, 0.2)';
-        noticeCard.style.backgroundColor = 'rgba(99, 102, 241, 0.05)';
-      }
-    });
-
-    function validateNoticeAccepted() {
-      if (!checkbox.checked) {
-        noticeCard.classList.add('shake');
-        setTimeout(() => noticeCard.classList.remove('shake'), 400);
-        noticeCard.style.borderColor = 'rgba(239, 68, 68, 0.5)';
-        noticeCard.style.backgroundColor = 'rgba(239, 68, 68, 0.05)';
-        return false;
-      }
-      return true;
+    // ---------- Setup ----------------------------------------------
+    function showView(name) {
+      viewLanding.hidden = (name !== 'landing');
+      viewProcessing.classList.toggle('active', name === 'processing');
+      viewResults.classList.toggle('active', name === 'results');
     }
+    showView('landing');
 
-    // --- File Drop / Selection ---
-    dropZone.addEventListener('click', (e) => {
-      if (!validateNoticeAccepted()) {
-        e.preventDefault();
-        return;
+    // Populate sample tiles from a hardcoded manifest — the backend
+    // does not expose an /api/samples endpoint. Tiles are optional; if
+    // the sample fetch fails they silently disappear.
+    const SAMPLE_MANIFEST = [
+      { path: 'ai+metadata-place-face.png',            title: 'AI + metadata',        desc: 'AI-generated image carrying claim metadata.' },
+      { path: 'ai-metadata-place-face.png',            title: 'AI, stripped metadata', desc: 'AI-generated image with metadata removed.' },
+      { path: 'real+metadata-place-face.jpeg',         title: 'Real photo, camera EXIF', desc: 'Camera capture with rich EXIF/Makernote.' },
+      { path: 'deepfake+metadata-place+face.png',      title: 'Deepfake face',        desc: 'AI-generated portrait with a detectable face.' },
+      { path: 'deepfake-metadata+place-face.png',      title: 'AI landmark',          desc: 'AI-generated place, no face.' },
+    ];
+    (async function loadSamples() {
+      const grid = $('#samples-grid');
+      for (const s of SAMPLE_MANIFEST) {
+        const tile = document.createElement('button');
+        tile.className = 'sample-tile';
+        tile.type = 'button';
+        tile.innerHTML = `
+          <div class="sample-tile-title">${s.title}</div>
+          <div class="sample-tile-desc">${s.desc}</div>
+        `;
+        tile.addEventListener('click', async () => {
+          try {
+            const resp = await fetch('/samples/' + encodeURIComponent(s.path));
+            if (!resp.ok) throw new Error('sample not served');
+            const blob = await resp.blob();
+            const file = new File([blob], s.path, { type: blob.type || 'image/png' });
+            await uploadFile(file);
+          } catch (err) {
+            // Silent: samples are a nice-to-have. Show a lightweight
+            // notice by disabling the tile.
+            tile.disabled = true; tile.style.opacity = '0.5';
+            tile.querySelector('.sample-tile-desc').textContent = 'Sample not served by this build';
+          }
+        });
+        grid.appendChild(tile);
       }
-      fileInput.click();
-    });
-    
-    dropZone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      dropZone.classList.add('dragover');
-    });
-    
-    dropZone.addEventListener('dragleave', () => {
-      dropZone.classList.remove('dragover');
-    });
-    
-    dropZone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropZone.classList.remove('dragover');
-      if (!validateNoticeAccepted()) {
-        return;
-      }
-      if (e.dataTransfer.files.length > 0) {
-        processUploadedFile(e.dataTransfer.files[0]);
-      }
-    });
+    })();
 
+    // ---------- Drag/drop + click upload ---------------------------
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+    });
     fileInput.addEventListener('change', () => {
-      if (!checkbox.checked) {
-        validateNoticeAccepted();
-        fileInput.value = '';
-        return;
-      }
-      if (fileInput.files.length > 0) {
-        processUploadedFile(fileInput.files[0]);
-      }
+      const f = fileInput.files && fileInput.files[0];
+      if (f) uploadFile(f);
+    });
+    ['dragenter', 'dragover'].forEach((ev) => {
+      dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    });
+    ['dragleave', 'drop'].forEach((ev) => {
+      dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.remove('dragover'); });
+    });
+    dropZone.addEventListener('drop', (e) => {
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) uploadFile(f);
     });
 
-    // Suggestions click
-    document.querySelectorAll('.suggestion-tile').forEach(tile => {
-      tile.addEventListener('click', (e) => {
-        if (!validateNoticeAccepted()) {
-          return;
-        }
-        fileInput.click();
-      });
-    });
-
-    // New analysis reset button
-    btnNewChat.addEventListener('click', resetToEmptyView);
-    btnUploadAnother.addEventListener('click', resetToEmptyView);
-
-    function resetToEmptyView() {
+    btnAnother.addEventListener('click', () => {
+      showView('landing');
       fileInput.value = '';
-      noticeCard.style.borderColor = 'rgba(99, 102, 241, 0.2)';
-      noticeCard.style.backgroundColor = 'rgba(99, 102, 241, 0.05)';
-      activeResultId = null;
-      document.querySelectorAll('.history-item').forEach(item => item.classList.remove('active'));
-      
-      viewEmpty.style.display = 'flex';
-      viewProcessing.style.display = 'none';
-      viewResults.style.display = 'none';
+    });
+
+    // ---------- Upload + render -----------------------------------
+    async function uploadFile(file) {
+      showView('processing');
+      processingSubtitle.textContent = 'Uploading and analysing…';
+
+      // Populate the file strip early so the results view has context
+      // when it appears.
+      const url = URL.createObjectURL(file);
+      $('#res-file-thumb').src = url;
+      $('#res-file-thumb').alt = file.name;
+      $('#res-file-name').textContent = file.name;
+      $('#res-file-meta').textContent = `${(file.size / 1024).toFixed(1)} KB · ${file.type || 'image'}`;
+
+      try {
+        const form = new FormData();
+        form.append('file', file);
+        const resp = await fetch('/api/analyse', { method: 'POST', body: form });
+        const data = await resp.json();
+        if (!resp.ok) { throw new Error(data.error || `HTTP ${resp.status}`); }
+        renderResults(data);
+        showView('results');
+      } catch (err) {
+        alert('Analysis failed: ' + err.message);
+        showView('landing');
+      }
     }
 
-    // Gather default config values to send to backend
-    function getFormDataConfig() {
-      return {
-        fusion_strategy: 'weighted_average',
-        w_meta: '0.30',
-        w_visual: '0.70',
-        meta_accuracy: '0.70',
-        visual_accuracy: '0.9311',
-        face_padding: '0.30',
-        wa_threshold: '0.55',
-        ct_meta_thresh: '0.70',
-        ct_visual_thresh: '0.65',
-        bayes_prior: '0.50',
-        bayes_threshold: '0.55',
-        deepfake_threshold: '0.50'
-      };
+    // ---------- Rendering helpers ----------------------------------
+    // "N/A" is the missing-value placeholder throughout — em-dashes are
+    // avoided in user-facing text.
+    const NOT_AVAILABLE = 'N/A';
+    function fmtPct(x, digits = 1) {
+      if (x === null || x === undefined || Number.isNaN(x)) return NOT_AVAILABLE;
+      return (x * 100).toFixed(digits) + '%';
+    }
+    function fmtNum(x, digits = 3) {
+      if (x === null || x === undefined || Number.isNaN(x)) return NOT_AVAILABLE;
+      return Number(x).toFixed(digits);
+    }
+    function textOr(x, fallback = NOT_AVAILABLE) {
+      return (x === undefined || x === null || x === '') ? fallback : x;
     }
 
-    // --- Main File Processing Pipeline ---
-    function processUploadedFile(file) {
-      // 1. Show processing state
-      viewEmpty.style.display = 'none';
-      viewResults.style.display = 'none';
-      viewProcessing.style.display = 'flex';
-
-      // Keep image URL for user preview
-      const objectURL = URL.createObjectURL(file);
-      
-      // Initial status messages
-      updateProcessingStatus("Initializing modules...", "Loading file bytes into pipeline");
-
-      // Prepare multi-part form
-      const formData = new FormData();
-      formData.append('file', file);
-      
-      // Append config variables
-      const configs = getFormDataConfig();
-      for (const [k, v] of Object.entries(configs)) {
-        formData.append(k, v);
-      }
-
-      // Simulate status updates (since network backend does a single POST, we simulate progress based on standard duration)
-      let statusStep = 0;
-      const statusInterval = setInterval(() => {
-        statusStep++;
-        if (statusStep === 1) {
-          updateProcessingStatus("Reading image metadata...", "Extracting EXIF tags and scan for binary signatures");
-        } else if (statusStep === 3) {
-          updateProcessingStatus("Running Visual Classifier...", "Processing image pixels via Community Forensics ViT");
-        } else if (statusStep === 5) {
-          updateProcessingStatus("Running Face Detection...", "Scanning face bounding boxes with YuNet");
-        } else if (statusStep === 7) {
-          updateProcessingStatus("Decision Fusion Engine...", "Applying selected decision formula");
-        } else if (statusStep === 9) {
-          updateProcessingStatus("Executing Deepfake Module...", "Running DINOv2 landmark retrieval");
-        }
-      }, 700);
-
-      // Perform POST upload
-      fetch('/api/analyse', {
-        method: 'POST',
-        body: formData
-      })
-      .then(response => {
-        clearInterval(statusInterval);
-        if (!response.ok) {
-          return response.json().then(err => { throw new Error(err.error || "Server error") });
-        }
-        return response.json();
-      })
-      .then(data => {
-        // Save result object
-        const resultItem = {
-          id: Date.now().toString(),
-          filename: file.name,
-          imgSrc: objectURL,
-          data: data
-        };
-
-        currentSessionHistory.push(resultItem);
-        addHistoryItem(resultItem);
-        renderAnalysisResults(resultItem);
-      })
-      .catch(error => {
-        clearInterval(statusInterval);
-        console.error(error);
-        alert("Pipeline failed: " + error.message);
-        resetToEmptyView();
-      });
+    // Formal British English polish for backend-supplied strings that
+    // land in the UI. Removes em-dashes (replacing "word — word" with
+    // "word, word") and collapses any resulting double spacing.
+    function polish(text) {
+      if (text === null || text === undefined) return '';
+      return String(text)
+        .replace(/\s+—\s+/g, ', ')
+        .replace(/—/g, ',')
+        .replace(/\s+,/g, ',')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
     }
 
-    function updateProcessingStatus(title, desc) {
-      processingTitle.textContent = title;
-      processingSubtitle.textContent = desc;
+    // Map internal component names to the labels used in the four
+    // evidence cards, so the trigger-basis line reads like the UI does.
+    function prettyComponent(name) {
+      switch (name) {
+        case 'inferential': return 'Inferential';
+        case 'provenance':  return 'Metadata and Provenance';
+        case 'watermark':   return 'Watermark';
+        case 'hash':        return 'Hash and Registry';
+        default:            return name;
+      }
     }
 
-    // --- Render outputs ---
-    function renderAnalysisResults(resultItem) {
-      activeResultId = resultItem.id;
-      
-      // Update sidebar active selection
-      document.querySelectorAll('.history-item').forEach(item => {
-        if (item.dataset.id === resultItem.id) {
-          item.classList.add('active');
-        } else {
-          item.classList.remove('active');
-        }
-      });
-
-      const data = resultItem.data;
-      
-      // 1. Show views
-      viewEmpty.style.display = 'none';
-      viewProcessing.style.display = 'none';
-      viewResults.style.display = 'flex';
-
-      // 2. Set user inputs preview
-      resUserImg.src = resultItem.imgSrc;
-      resUserFilename.textContent = resultItem.filename;
-
-      // 3. Verdict card customization
-      resVerdictCard.className = 'verdict-card ' + data.verdict_type;
-      
-      // Swap icons based on type. The negative (fused-below-threshold)
-      // outcome is labelled "Inconclusive", NOT "Likely Real": missing
-      // AI evidence is not proof of camera or human origin. See
-      // PROJECT.md's neutral-on-missing-metadata rule and the
-      // provenance-validation "absence is inconclusive" docstring.
-      let iconHref = '#icon-info';
-      let titlePrefix = 'Inconclusive';
-      if (data.verdict_type === 'ai_generated') {
-        iconHref = '#icon-alert-triangle';
-        titlePrefix = 'Probably AI Generated';
-      } else if (data.verdict_type === 'deepfake') {
-        iconHref = '#icon-shield-alert';
-        titlePrefix = 'Probable Deepfake';
+    function fillMetrics(dl, entries) {
+      dl.innerHTML = '';
+      for (const [k, v] of entries) {
+        if (v === null || v === undefined || v === '') continue;
+        const dt = document.createElement('dt'); dt.textContent = k;
+        const dd = document.createElement('dd'); dd.textContent = v;
+        dl.append(dt, dd);
       }
-      resVerdictIcon.querySelector('use').setAttribute('href', iconHref);
-      resVerdictTitle.textContent = titlePrefix;
-      resVerdictDesc.textContent = data.verdict;
-
-      // 4. Progress bar values
-      const aiProb = data.fusion.probability;
-      const realProb = 1 - aiProb;
-
-      // Animate progress bars
-      setTimeout(() => {
-        gaugeAiBar.style.width = (aiProb * 100) + '%';
-        gaugeRealBar.style.width = (realProb * 100) + '%';
-      }, 100);
-
-      gaugeAiVal.textContent = (aiProb * 100).toFixed(2) + '%';
-      gaugeRealVal.textContent = (realProb * 100).toFixed(2) + '%';
-
-      // 5. Accordion content: Metadata Module
-      const meta = data.metadata;
-      document.getElementById('meta-prob-val').textContent = (meta.probability * 100).toFixed(2) + '%';
-      
-      const badgeGrid = document.getElementById('meta-badges');
-      badgeGrid.innerHTML = ''; // reset
-      
-      // Label wording deliberately calls these out as unverified
-      // heuristics. Cryptographic C2PA validation is a separate panel
-      // (renderProvenance below) — a "C2PA marker" here means only that
-      // the string appeared in the file, not that it validates.
-      const featureLabels = {
-        has_c2pa_marker: "C2PA marker (raw indicator)",
-        has_ai_claim: "AI keyword/provider in EXIF (unverified)",
-        has_make: "Camera Make",
-        has_model: "Camera Model",
-        has_lens_model: "Lens Information",
-        has_gps: "GPS Coordinates",
-        suspicious_only_software_tags: "Suspicious Software Tags",
-        suspicious_perfect_timestamp: "Perfect Timestamp"
-      };
-
-      for (const [key, label] of Object.entries(featureLabels)) {
-        // Support the legacy `has_c2pa` name so older backends keep
-        // rendering while the frontend expects the new field.
-        let val = meta.features[key];
-        if (val === undefined && key === "has_c2pa_marker") {
-          val = meta.features.has_c2pa;
-        }
-        const badge = document.createElement('div');
-        badge.className = 'feature-badge ' + (val ? 'yes' : 'no');
-        badge.innerHTML = `<span>${val ? '✓' : '✗'}</span> ${label}`;
-        badgeGrid.appendChild(badge);
-      }
-
-      renderProvenance(data.provenance);
-      renderWatermark(data.watermark);
-      renderHash(data.hash);
-
-      // Metadata rationale
-      const rationaleList = document.getElementById('meta-rationale');
-      rationaleList.innerHTML = '';
-      if (meta.rationale && meta.rationale.length > 0) {
-        meta.rationale.forEach(rat => {
-          const li = document.createElement('li');
-          li.className = 'rationale-item';
-          li.textContent = rat;
-          rationaleList.appendChild(li);
-        });
-      } else {
-        const li = document.createElement('li');
-        li.className = 'rationale-item';
-        li.style.fontStyle = 'italic';
-        li.textContent = "No suspicious metadata markers detected.";
-        rationaleList.appendChild(li);
-      }
-
-      // 6. Accordion content: Visual Classifier
-      const vis = data.visual;
-      document.getElementById('vis-whole-prob-val').textContent = (vis.probability * 100).toFixed(2) + '%';
-      document.getElementById('vis-whole-verdict-val').textContent = vis.prediction;
-      
-      // Whole Image scores table
-      const visTableBody = document.querySelector('#vis-scores-table tbody');
-      visTableBody.innerHTML = '';
-      if (vis.all_scores) {
-        Object.entries(vis.all_scores).forEach(([cls, score]) => {
-          const tr = document.createElement('tr');
-          tr.innerHTML = `<td>${cls}</td><td class="val">${(score * 100).toFixed(2)}%</td>`;
-          visTableBody.appendChild(tr);
-        });
-      }
-
-      // Face Crop region (if present)
-      const faceCard = document.getElementById('vis-face-crop-card');
-      const croppedVis = data.cropped_visual;
-      if (croppedVis && croppedVis.cropped_face_b64) {
-        faceCard.classList.remove('hidden');
-        document.getElementById('vis-face-crop-img').src = 'data:image/jpeg;base64,' + croppedVis.cropped_face_b64;
-        document.getElementById('vis-face-prob-val').textContent = (croppedVis.probability * 100).toFixed(2) + '%';
-        document.getElementById('vis-face-verdict-val').textContent = croppedVis.prediction;
-      } else {
-        faceCard.classList.add('hidden');
-      }
-
-      // GradCAM heatmaps
-      const gradcamWholeSection = document.getElementById('gradcam-whole-section');
-      const gradcamWholeImg = document.getElementById('gradcam-whole-img');
-      if (vis.gradcam_b64) {
-        gradcamWholeSection.classList.remove('hidden');
-        gradcamWholeImg.src = 'data:image/jpeg;base64,' + vis.gradcam_b64;
-      } else {
-        gradcamWholeSection.classList.add('hidden');
-      }
-
-      const gradcamFaceSection = document.getElementById('gradcam-face-section');
-      if (croppedVis && croppedVis.gradcam_b64 && croppedVis.cropped_face_b64) {
-        gradcamFaceSection.classList.remove('hidden');
-        document.getElementById('gradcam-face-original-img').src = 'data:image/jpeg;base64,' + croppedVis.cropped_face_b64;
-        document.getElementById('gradcam-face-heatmap-img').src = 'data:image/jpeg;base64,' + croppedVis.gradcam_b64;
-      } else {
-        gradcamFaceSection.classList.add('hidden');
-      }
-
-      // 7. Accordion content: Deepfake Classifier
-      const df = data.deepfake;
-      const dfNotRun = document.getElementById('df-not-run-msg');
-      const dfContent = document.getElementById('df-results-content');
-      const landmarkSection = document.getElementById('df-landmark-matches-section');
-
-      if (!df) {
-        dfNotRun.classList.remove('hidden');
-        dfContent.classList.add('hidden');
-      } else {
-        dfNotRun.classList.add('hidden');
-        dfContent.classList.remove('hidden');
-
-        // Face
-        const face = df.face_analysis;
-        document.getElementById('df-val-face').textContent = face.label;
-        document.getElementById('df-conf-face').textContent = face.bbox ? (face.confidence * 100).toFixed(2) + '%' : '-';
-
-        // Landmark
-        const landmark = df.landmark_analysis;
-        document.getElementById('df-val-landmark').textContent = landmark.label || 'None matched';
-        document.getElementById('df-conf-landmark').textContent = landmark.confidence ? landmark.confidence.toFixed(4) : '-';
-
-        // Landmark detail FAISS matches
-        const matchesTableBody = document.querySelector('#df-landmark-matches-table tbody');
-        matchesTableBody.innerHTML = '';
-        if (landmark.all_matches && Object.keys(landmark.all_matches).length > 0) {
-          landmarkSection.classList.remove('hidden');
-          Object.entries(landmark.all_matches).forEach(([name, sims]) => {
-            const count = sims.length;
-            const avg = sims.reduce((a,b) => a+b, 0) / count;
-            const tr = document.createElement('tr');
-            tr.innerHTML = `<td>${name}</td><td style="text-align:right;">${count}</td><td class="val">${avg.toFixed(4)}</td>`;
-            matchesTableBody.appendChild(tr);
-          });
-        } else {
-          landmarkSection.classList.add('hidden');
-        }
-      }
-
-      // Reset accordion views - collapse all and open first
-      document.querySelectorAll('.accordion-item').forEach(i => {
-        i.classList.remove('active');
-        i.querySelector('.accordion-body').style.maxHeight = null;
-      });
-      // Expand the first tab by default
-      const firstTab = document.getElementById('acc-meta');
-      firstTab.classList.add('active');
-      const firstBody = firstTab.querySelector('.accordion-body');
-      firstBody.style.maxHeight = firstBody.scrollHeight + "px";
-
-      // Scroll to bottom of chat area
-      setTimeout(() => {
-        workspaceScroll.scrollTo({
-          top: workspaceScroll.scrollHeight,
-          behavior: 'smooth'
-        });
-      }, 200);
     }
 
-    // --- C2PA provenance panel ---
-    // Renders the `provenance` block returned by /api/analyse. Kept
-    // deliberately separate from the heuristic feature badges so the
-    // user sees the difference between "the string c2pa appeared" and
-    // "the manifest cryptographically validates". Absence of a
-    // manifest and validator-unavailable are never mapped to a
-    // "Likely Real" rationale — that would break the design rule
-    // documented in metadata_module/models.py.
-    function renderProvenance(prov) {
-      const panel = document.getElementById('prov-panel');
-      const statusPill = document.getElementById('prov-status-pill');
-      const originPill = document.getElementById('prov-origin-pill');
-      const signerPill = document.getElementById('prov-signer-pill');
-      const rationaleEl = document.getElementById('prov-rationale');
-      const detailsEl = document.getElementById('prov-details');
-      if (!panel) return;
-
-      if (!prov) {
-        statusPill.className = 'prov-pill unavailable';
-        statusPill.textContent = 'Provenance not reported';
-        originPill.style.display = 'none';
-        signerPill.classList.add('prov-signer-pill-hidden');
-        rationaleEl.textContent = 'This backend build did not return a provenance section.';
-        detailsEl.classList.add('hidden');
-        detailsEl.innerHTML = '';
-        return;
-      }
-
-      // Status pill — pin the language so "no manifest" and
-      // "validator unavailable" never read as "authentic".
-      const statusMap = {
-        valid:                 { text: 'Valid manifest',              cls: 'valid' },
-        invalid_or_tampered:   { text: 'Manifest invalid or altered', cls: 'invalid' },
-        untrusted_signer:      { text: 'Untrusted signer',            cls: 'untrusted' },
-        absent:                { text: 'No manifest detected',        cls: 'absent' },
-        unsupported_format:    { text: 'Unsupported format',          cls: 'absent' },
-        validator_unavailable: { text: 'Validator unavailable',       cls: 'unavailable' },
-        error:                 { text: 'Validation error',            cls: 'error' },
-      };
-      const s = statusMap[prov.status] || { text: prov.status || 'unknown', cls: 'unavailable' };
-      statusPill.className = 'prov-pill ' + s.cls;
-      statusPill.textContent = s.text;
-
-      // Origin pill — only meaningful when a manifest was actually
-      // parsed. Suppress it for absent/unavailable/error to avoid
-      // implying a claim exists.
-      const showOrigin = ['valid', 'untrusted_signer', 'invalid_or_tampered'].includes(prov.status);
-      if (!showOrigin) {
-        originPill.style.display = 'none';
-      } else {
-        const originMap = {
-          ai_generated:            { text: 'Claim: AI-generated',            cls: 'origin-ai'   },
-          ai_modified:             { text: 'Claim: AI-modified',             cls: 'origin-ai'   },
-          camera_or_human_origin:  { text: 'Claim: camera / human origin',   cls: 'origin-cam'  },
-          conflicting:             { text: 'Claim: conflicting assertions',  cls: 'origin-none' },
-          unspecified:             { text: 'No origin assertion',            cls: 'origin-none' },
-        };
-        const o = originMap[prov.origin_claim] || originMap.unspecified;
-        originPill.style.display = '';
-        originPill.className = 'prov-pill ' + o.cls;
-        originPill.textContent = o.text;
-      }
-
-      // Signer trust pill — only when we know.
-      if (prov.signer_trusted === true) {
-        signerPill.classList.remove('prov-signer-pill-hidden');
-        signerPill.className = 'prov-pill valid';
-        signerPill.textContent = 'Signer trusted';
-      } else if (prov.signer_trusted === false) {
-        signerPill.classList.remove('prov-signer-pill-hidden');
-        signerPill.className = 'prov-pill untrusted';
-        signerPill.textContent = 'Signer not trusted';
-      } else {
-        signerPill.classList.add('prov-signer-pill-hidden');
-      }
-
-      rationaleEl.textContent = prov.rationale || '';
-
-      // Populate the details grid only when we have manifest-derived
-      // data — keeps the "absent" and "unavailable" states clean.
-      detailsEl.innerHTML = '';
-      const addRow = (label, value) => {
-        if (value === null || value === undefined || value === '' ||
-            (Array.isArray(value) && value.length === 0)) return;
-        const dt = document.createElement('dt');
-        dt.textContent = label;
-        const dd = document.createElement('dd');
-        dd.textContent = Array.isArray(value) ? value.join(', ') : String(value);
-        detailsEl.appendChild(dt);
-        detailsEl.appendChild(dd);
-      };
-      addRow('Claim generator', prov.claim_generator);
-      addRow('Software agents', prov.software_agents);
-      addRow('Actions', prov.actions);
-      addRow('Digital source types', prov.digital_source_types);
-      addRow('Validation state', prov.validation_state);
-      if (prov.validation_errors && prov.validation_errors.length > 0) {
-        addRow('Validation errors', prov.validation_errors);
-      }
-      detailsEl.classList.toggle('hidden', detailsEl.childElementCount === 0);
+    function labelForPolarity(component) {
+      // Map component polarity + label token into a UI status chip class + text.
+      // The backend already sends a small closed vocabulary in `.label`.
+      return { chip: component.label || 'inconclusive', text: (component.label || 'inconclusive').replaceAll('_', ' ') };
     }
 
-    // --- Watermark Evidence card (scheme-specific: Adobe TrustMark) ---
-    // Renders the `watermark` block from /api/analyse. Kept deliberately
-    // scoped: the scheme name and scope footnote are always shown so
-    // users cannot mistake a TrustMark-negative for "no watermark" or
-    // "not AI-generated". Payload preview is short by design (long or
-    // binary-looking bitstrings do not belong in ordinary UI).
-    function renderWatermark(wm) {
-      const panel = document.getElementById('wm-panel');
-      const schemeEl = document.getElementById('wm-scheme');
-      const statusPill = document.getElementById('wm-status-pill');
-      const variantPill = document.getElementById('wm-variant-pill');
-      const schemaPill = document.getElementById('wm-schema-pill');
-      const rationaleEl = document.getElementById('wm-rationale');
-      const detailsEl = document.getElementById('wm-details');
-      const scopeEl = document.getElementById('wm-scope');
-      if (!panel) return;
-
-      if (!wm) {
-        schemeEl.textContent = 'Adobe TrustMark';
-        statusPill.className = 'prov-pill unavailable';
-        statusPill.textContent = 'Watermark evidence not reported';
-        variantPill.classList.add('prov-signer-pill-hidden');
-        schemaPill.classList.add('prov-signer-pill-hidden');
-        rationaleEl.textContent = 'This backend build did not return a watermark section.';
-        detailsEl.classList.add('hidden');
-        detailsEl.innerHTML = '';
-        scopeEl.textContent = 'TrustMark detection does not detect SynthID or arbitrary provider watermarks; absence of a supported watermark is inconclusive.';
-        return;
-      }
-
-      schemeEl.textContent = wm.scheme || 'Adobe TrustMark';
-
-      const statusMap = {
-        detected:              { text: 'TrustMark watermark decoded', cls: 'valid' },
-        not_detected:          { text: 'No TrustMark watermark decoded', cls: 'absent' },
-        unsupported:           { text: 'Unsupported for this input',    cls: 'unavailable' },
-        detector_unavailable:  { text: 'Detector unavailable',          cls: 'unavailable' },
-        error:                 { text: 'Detector error',                cls: 'error' },
-      };
-      const s = statusMap[wm.status] || { text: wm.status || 'unknown', cls: 'unavailable' };
-      statusPill.className = 'prov-pill ' + s.cls;
-      statusPill.textContent = s.text;
-
-      // Variant pill — always meaningful when the detector actually ran.
-      if (wm.variant_used) {
-        variantPill.classList.remove('prov-signer-pill-hidden');
-        variantPill.className = 'prov-pill';
-        variantPill.textContent = 'Variant: ' + wm.variant_used;
-      } else {
-        variantPill.classList.add('prov-signer-pill-hidden');
-      }
-
-      // Schema pill — only meaningful on a positive detection.
-      if (wm.status === 'detected' && wm.schema_version !== null && wm.schema_version !== undefined) {
-        schemaPill.classList.remove('prov-signer-pill-hidden');
-        schemaPill.className = 'prov-pill valid';
-        schemaPill.textContent = 'Schema ' + wm.schema_version;
-      } else {
-        schemaPill.classList.add('prov-signer-pill-hidden');
-      }
-
-      rationaleEl.textContent = wm.rationale || '';
-
-      // Details grid — supported variants list and (for positive
-      // decodes) a short payload preview. The full payload stays
-      // behind the detector's Python return value; UI does not render
-      // arbitrarily long or binary-looking strings.
-      detailsEl.innerHTML = '';
-      const addRow = (label, value) => {
-        if (value === null || value === undefined || value === '' ||
-            (Array.isArray(value) && value.length === 0)) return;
-        const dt = document.createElement('dt');
-        dt.textContent = label;
-        const dd = document.createElement('dd');
-        dd.textContent = Array.isArray(value) ? value.join(', ') : String(value);
-        detailsEl.appendChild(dt);
-        detailsEl.appendChild(dd);
-      };
-      addRow('Supported variants', wm.supported_variants);
-      if (wm.status === 'detected') {
-        const preview = wm.payload_preview;
-        if (preview) {
-          addRow('Payload preview', preview + (wm.payload_truncated ? '  (truncated)' : ''));
-        }
-      }
-      if (typeof wm.processing_time_seconds === 'number') {
-        addRow('Processing time', wm.processing_time_seconds.toFixed(3) + ' s');
-      }
-      // Only expose detector-availability diagnostics — never a raw
-      // stack trace — in ordinary UI. The full error string is still
-      // accessible in the raw JSON response for research use.
-      if (wm.status === 'detector_unavailable' || wm.status === 'error') {
-        addRow('Diagnostic', wm.error_details || '(no additional details)');
-      }
-      detailsEl.classList.toggle('hidden', detailsEl.childElementCount === 0);
-
-      // Fixed scope statement — always shown so a negative result
-      // cannot be mistaken for "no watermark" or "real".
-      scopeEl.textContent = wm.scope_statement ||
-        'TrustMark detection does not detect SynthID or arbitrary provider watermarks; absence of a supported watermark is inconclusive.';
+    function findComponent(assessment, name) {
+      return (assessment.components || []).find(c => c.name === name) || { name, label: 'inconclusive', detail: 'No component evidence was received.' };
     }
 
-    // --- Hash Evidence card (SHA-256 byte-exact) ---
-    // Renders the `hash` block from /api/analyse. Byte-exact only — a
-    // no-match result is INCONCLUSIVE and must never be shown as
-    // "not AI-generated" or "real". The scope footnote is always
-    // rendered so the caveat cannot be lost.
-    function renderHash(hash) {
-      const panel = document.getElementById('hash-panel');
-      const schemeEl = document.getElementById('hash-scheme');
-      const statusPill = document.getElementById('hash-status-pill');
-      const originPill = document.getElementById('hash-origin-pill');
-      const rationaleEl = document.getElementById('hash-rationale');
-      const detailsEl = document.getElementById('hash-details');
-      const scopeEl = document.getElementById('hash-scope');
-      if (!panel) return;
-
-      // Default scope copy — matches the module's SCOPE_STATEMENT when
-      // the backend forgets to send one so the UI never loses the caveat.
-      const defaultScope =
-        'SHA-256 is byte-exact, not perceptual. Any recompression, metadata edit or single-bit change normally changes the digest. A no-match result means only that no byte-identical file has been registered; it does NOT prove the image is real, unmodified, or human-authored.';
-
-      if (!hash) {
-        schemeEl.textContent = 'SHA-256 byte-exact hash';
-        statusPill.className = 'prov-pill unavailable';
-        statusPill.textContent = 'Hash evidence not reported';
-        originPill.classList.add('prov-signer-pill-hidden');
-        rationaleEl.textContent = 'This backend build did not return a hash section.';
-        detailsEl.classList.add('hidden');
-        detailsEl.innerHTML = '';
-        scopeEl.textContent = defaultScope;
-        return;
-      }
-
-      schemeEl.textContent = hash.scheme || 'SHA-256 byte-exact hash';
-
-      const statusMap = {
-        exact_match:           { text: 'Exact byte-for-byte match',     cls: 'valid' },
-        no_match:              { text: 'No exact match (inconclusive)', cls: 'absent' },
-        registry_unavailable:  { text: 'Registry unavailable',          cls: 'unavailable' },
-        invalid_registry:      { text: 'Registry invalid',              cls: 'unavailable' },
-        error:                 { text: 'Lookup error',                  cls: 'error' },
-      };
-      const s = statusMap[hash.status] || { text: hash.status || 'unknown', cls: 'unavailable' };
-      statusPill.className = 'prov-pill ' + s.cls;
-      statusPill.textContent = s.text;
-
-      // Origin pill — ONLY populated on a real EXACT_MATCH. A missing
-      // match must never claim any origin, AI-related or otherwise.
-      if (hash.status === 'exact_match' && hash.match && hash.match.origin_label) {
-        const originLabelMap = {
-          ai_generated:    { text: 'Registered origin: AI-generated',  cls: 'untrusted' },
-          ai_modified:     { text: 'Registered origin: AI-modified',   cls: 'untrusted' },
-          camera_or_human: { text: 'Registered origin: camera/human',  cls: 'valid' },
-          unknown:         { text: 'Registered origin: unknown',       cls: 'unavailable' },
-        };
-        const o = originLabelMap[hash.match.origin_label] || { text: hash.match.origin_label, cls: 'unavailable' };
-        originPill.classList.remove('prov-signer-pill-hidden');
-        originPill.className = 'prov-pill ' + o.cls;
-        originPill.textContent = o.text;
-      } else {
-        originPill.classList.add('prov-signer-pill-hidden');
-      }
-
-      rationaleEl.textContent = hash.rationale || '';
-
-      // Details grid — digest and, on a match, the recorded metadata.
-      detailsEl.innerHTML = '';
-      const addRow = (label, value) => {
-        if (value === null || value === undefined || value === '' ||
-            (Array.isArray(value) && value.length === 0)) return;
-        const dt = document.createElement('dt');
-        dt.textContent = label;
-        const dd = document.createElement('dd');
-        dd.textContent = Array.isArray(value) ? value.join(', ') : String(value);
-        detailsEl.appendChild(dt);
-        detailsEl.appendChild(dd);
-      };
-      if (hash.sha256) {
-        // Short-hand digest for display; full digest lives in the raw
-        // JSON response for research use.
-        const digest = hash.sha256;
-        const preview = digest.length > 24
-          ? digest.slice(0, 12) + '…' + digest.slice(-8)
-          : digest;
-        addRow('SHA-256', preview);
-      }
-      if (typeof hash.registry_entry_count === 'number') {
-        addRow('Registry entries', String(hash.registry_entry_count));
-      }
-      if (hash.registry_path) {
-        addRow('Registry path', hash.registry_path);
-      }
-      if (hash.status === 'exact_match' && hash.match) {
-        addRow('Recorded label', hash.match.origin_label);
-        addRow('Recorded provider', hash.match.provider);
-        addRow('Recorded model', hash.match.model);
-        addRow('Recorded source reference', hash.match.source_reference);
-        addRow('Recorded notes', hash.match.notes);
-      }
-      if (hash.status === 'registry_unavailable' || hash.status === 'invalid_registry' || hash.status === 'error') {
-        addRow('Diagnostic', hash.error_details || '(no additional details)');
-      }
-      detailsEl.classList.toggle('hidden', detailsEl.childElementCount === 0);
-
-      scopeEl.textContent = hash.scope_statement || defaultScope;
+    function setStatus(el, token) {
+      el.className = 'status-chip';
+      el.classList.add(token);
+      el.textContent = token.replaceAll('_', ' ');
     }
 
-    // --- History functions ---
-    function addHistoryItem(resultItem) {
-      // Remove empty state text
-      if (historyEmpty) {
-        historyEmpty.style.display = 'none';
+    // ---------- Main render entry point ----------------------------
+    function renderResults(data) {
+      const assessment = data.ai_origin_assessment || {};
+
+      // --- Verdict pill + title ---
+      const pill = $('#verdict-pill');
+      pill.className = 'verdict-pill ' + (data.verdict_type || 'inconclusive');
+      pill.textContent = (data.verdict || NOT_AVAILABLE).toUpperCase();
+      $('#verdict-title').textContent = data.verdict || NOT_AVAILABLE;
+
+      // --- Inferential AI-origin score (Level 1 only — NOT the overall assessment) ---
+      const p = (data.fusion && typeof data.fusion.probability === 'number') ? data.fusion.probability : 0;
+      $('#composite-value').textContent = fmtPct(p, 0);
+      $('#score-bar-fill').style.width = (p * 100).toFixed(1) + '%';
+
+      // --- Trigger basis panel ---
+      // Only rendered when the overall assessment is AI Supported. It
+      // makes the Level-1-vs-Level-2 distinction visible whenever the
+      // overall verdict was reached through provenance / watermark /
+      // hash evidence — including cases where the inferential score
+      // stayed below the Level-1 threshold. When the only trigger is
+      // "inferential", the panel is suppressed (the composite score
+      // itself is already the explanation).
+      const trigger = assessment.trigger_basis || '';
+      const triggerEl = $('#trigger-basis');
+      if (assessment.status === 'ai_supported' && trigger && trigger !== 'inferential') {
+        const names = trigger.split('+');
+        const inferentialContributed = names.includes('inferential');
+        const structural = names.filter(n => n !== 'inferential');
+        const structuralPretty = structural.map(prettyComponent).join(' + ');
+        triggerEl.textContent = inferentialContributed
+          ? `AI Supported via the inferential score together with ${structuralPretty} evidence.`
+          : `AI Supported via ${structuralPretty} evidence. This assessment holds despite an inferential score of ${fmtPct(p, 0)}, which is below the Level-1 threshold.`;
+        triggerEl.hidden = false;
+      } else {
+        triggerEl.hidden = true;
+        triggerEl.textContent = '';
       }
 
-      const item = document.createElement('div');
-      item.className = 'history-item';
-      item.dataset.id = resultItem.id;
-      item.innerHTML = `
-        <svg class="history-item-icon icon"><use href="#icon-image"/></svg>
-        <span class="history-item-text">${resultItem.filename}</span>
+      // --- Rationale (backend-supplied; polished for user display) ---
+      $('#summary-explanation').textContent = polish(assessment.rationale || data.verdict || '');
+
+      // --- Four evidence cards ---
+      renderVisualCard(data, findComponent(assessment, 'inferential'));
+      renderMetaCard(data, findComponent(assessment, 'provenance'));
+      renderWatermarkCard(data, findComponent(assessment, 'watermark'));
+      renderHashCard(data, findComponent(assessment, 'hash'));
+
+      // --- Deepfake card ---
+      renderDeepfakeCard(data, assessment);
+
+      // --- Advanced disclosures ---
+      renderAdvancedFusion(data.fusion);
+      renderAdvancedMeta(data.metadata, data.provenance);
+      renderAdvancedWatermark(data.watermark);
+      renderAdvancedHash(data.hash);
+      renderAdvancedVisual(data);
+      renderAdvancedLandmark(data.deepfake);
+    }
+
+    // ---------- Card renderers -------------------------------------
+    // Visual Detection card: reports the visual-classifier outputs only.
+    // Under the MSc-canonical strategy the Level-1 inferential score IS
+    // the face-aware visual score, so this card duplicates the top-summary
+    // number by design; both are visual-only. The historical
+    // WeightedAverageFusion Level-1 mixed metadata in — under that mode
+    // the two numbers diverge, and this card still shows the visual
+    // component alone.
+    function renderVisualCard(data, comp) {
+      setStatus($('#ev-visual-status'), comp.label || 'inconclusive');
+      // Card detail: a visual-only explanation. The Level-2 inferential
+      // component's rationale (which mentions the composite score) is
+      // shown in the top summary; here we keep the focus on the
+      // classifier outputs alone.
+      const v = data.visual || {};
+      const cv = data.cropped_visual;
+      const effectiveVisual = cv && typeof cv.probability === 'number'
+        ? Math.max(v.probability || 0, cv.probability)
+        : (v.probability || 0);
+      const visualDetail = cv
+        ? `Visual classifier ran on the whole image and on the detected face crop. The effective visual P(AI) used by Level 1 is the higher of the two.`
+        : `Visual classifier ran on the whole image. No face was detected, so no face-crop reclassification was performed.`;
+      $('#ev-visual-detail').textContent = visualDetail;
+      fillMetrics($('#ev-visual-metrics'), [
+        ['Visual P(AI), whole image', fmtPct(v.probability, 1)],
+        ['Visual P(AI), cropped face', cv ? fmtPct(cv.probability, 1) : 'Not applicable (no face detected)'],
+        ['Effective visual P(AI) (max of the two)', fmtPct(effectiveVisual, 1)],
+        ['Backbone', v.model_id || 'Community Forensics 384 (OwensLab)'],
+      ]);
+    }
+
+    // Metadata & Provenance card: shows the metadata heuristic score
+    // and the C2PA provenance verdict together.
+    //
+    // Two behaviours the combined card owes the user:
+    //   1. When C2PA is simply absent but conventional metadata was
+    //      analysed successfully, the top-level chip must NOT read
+    //      "not detected" as though the whole card had no answer —
+    //      it reads "inconclusive" instead, because half of the card
+    //      does have an answer (the metadata heuristic).
+    //   2. When C2PA validation failed (INVALID_OR_TAMPERED), any
+    //      declared origin claim inside that manifest must be shown
+    //      as declared but not relied upon — never as an unqualified
+    //      origin statement.
+    function renderMetaCard(data, provComp) {
+      const meta = data.metadata || {};
+      const prov = data.provenance || {};
+      const metadataAnalysed =
+        meta.probability !== undefined && meta.probability !== null;
+
+      // (1) Combined-state chip.
+      let combinedLabel = provComp.label || 'inconclusive';
+      if (combinedLabel === 'not_detected' && metadataAnalysed) {
+        combinedLabel = 'inconclusive';
+      }
+      setStatus($('#ev-meta-status'), combinedLabel);
+
+      // Combined-state detail. When we downgraded a "not detected" C2PA
+      // chip to "inconclusive" because metadata was still analysed, we
+      // must reflect that in the detail line so the reader understands
+      // what the two subcomponents actually said.
+      let detail;
+      if (provComp.label === 'not_detected' && metadataAnalysed) {
+        detail = 'No C2PA provenance manifest was found. Conventional metadata was analysed and produced a heuristic score, shown below as contextual evidence — the MSc-canonical Level 1 does not fuse the metadata heuristic into the visual inferential score, and metadata alone cannot trigger AI-support at Level 2.';
+      } else {
+        detail = polish(provComp.detail || '');
+      }
+      $('#ev-meta-detail').textContent = detail;
+
+      // (2) Origin-claim qualifier when validation failed.
+      let originClaimDisplay;
+      if (
+        prov.status === 'invalid_or_tampered' &&
+        prov.origin_claim &&
+        prov.origin_claim !== 'unspecified'
+      ) {
+        originClaimDisplay = `Declared: ${prov.origin_claim}. Not relied upon because C2PA validation failed.`;
+      } else if (prov.signer_trusted === false && prov.origin_claim && prov.origin_claim !== 'unspecified') {
+        originClaimDisplay = `Declared: ${prov.origin_claim}. Not relied upon because the signer is not in the trust list.`;
+      } else {
+        originClaimDisplay = textOr(prov.origin_claim);
+      }
+
+      fillMetrics($('#ev-meta-metrics'), [
+        ['Metadata heuristic (contextual only)', fmtPct(meta.probability, 1)],
+        ['Metadata decision', textOr(meta.decision)],
+        ['Effect on Level 1 score', 'none — metadata is contextual under the MSc-canonical strategy'],
+        ['C2PA status', textOr(prov.status)],
+        ['C2PA origin claim', originClaimDisplay],
+        ['Signer trusted', prov.signer_trusted === null ? NOT_AVAILABLE : (prov.signer_trusted ? 'yes' : 'no')],
+      ]);
+    }
+
+    function renderWatermarkCard(data, comp) {
+      setStatus($('#ev-wm-status'), comp.label || 'inconclusive');
+      $('#ev-wm-detail').textContent = polish(comp.detail || '');
+      const wm = data.watermark || {};
+      // The registry membership tag is a THESIS proof-of-concept
+      // mapping, not something Adobe or the TrustMark scheme define.
+      // Wording chosen so a viewer never reads it as an inherent
+      // TrustMark meaning.
+      const registeredTag =
+        wm.ai_origin_payload_registered === true
+          ? 'Registered as AI-origin (thesis POC mapping).' :
+        wm.ai_origin_payload_registered === false
+          ? 'Payload not registered by the thesis POC mapping; not treated as AI-origin.' :
+          NOT_AVAILABLE;
+      fillMetrics($('#ev-wm-metrics'), [
+        ['Scheme', textOr(wm.scheme)],
+        ['Detector status', textOr(wm.status)],
+        ['Payload', textOr(wm.payload_preview)],
+        ['Thesis POC AI-origin mapping', registeredTag],
+      ]);
+    }
+
+    function renderHashCard(data, comp) {
+      setStatus($('#ev-hash-status'), comp.label || 'inconclusive');
+      $('#ev-hash-detail').textContent = polish(comp.detail || '');
+      const h = data.hash || {};
+      const m = h.match;
+      fillMetrics($('#ev-hash-metrics'), [
+        ['Status', textOr(h.status)],
+        ['Registry available', h.registry_available ? 'yes' : 'no'],
+        ['Registry entries', h.registry_entry_count === null ? NOT_AVAILABLE : String(h.registry_entry_count)],
+        ['Match origin', m ? textOr(m.origin_label) : NOT_AVAILABLE],
+        ['Match provider', m ? textOr(m.provider) : NOT_AVAILABLE],
+      ]);
+    }
+
+    // ---------- Conditional deepfake card --------------------------
+    // Thresholds used by Level 3. Deliberately kept as UI-side constants
+    // mirroring the values in the pipeline (YuNet face ≥ 0.75; DINOv2
+    // landmark mean cosine ≥ 0.50). No pipeline decision logic reads
+    // these; they exist only so the indicator tile can display the
+    // activation threshold alongside the observed value.
+    const FACE_INDICATOR_THRESHOLD = 0.75;
+    const PLACE_INDICATOR_THRESHOLD = 0.50;
+
+    function renderDeepfakeCard(data, assessment) {
+      const df = data.deepfake || {};
+      const subtitle = $('#df-subtitle');
+      const indicators = $('#df-indicators');
+      indicators.innerHTML = '';
+
+      const status = (assessment && assessment.status) || 'inconclusive';
+
+      if (df.assessment_triggered) {
+        const personDetected = df.person_indicator && df.person_indicator.detected;
+        const placeDetected  = df.place_indicator && df.place_indicator.detected;
+        const anyIndicator = personDetected || placeDetected;
+        // Explicit wording: the presence of a person or place indicator
+        // is a TECHNICAL deepfake-relevant signal only. It is NOT a
+        // legal determination under Article 3(60) of the EU AI Act.
+        subtitle.textContent = anyIndicator
+          ? 'AI-supported image with at least one person or place indicator present. This is a technical deepfake-relevant indicator only and is not a legal determination under Article 3(60) of the EU AI Act.'
+          : 'AI-supported image with no person or place indicator. Reported as Likely AI Generated only.';
+
+        const grid = document.createElement('div');
+        grid.className = 'indicator-grid';
+        grid.append(
+          indicatorTile(
+            'Person indicator',
+            df.person_indicator,
+            'YuNet face confidence',
+            FACE_INDICATOR_THRESHOLD,
+          ),
+          indicatorTile(
+            'Place indicator',
+            df.place_indicator,
+            'DINOv2 mean cosine (top-k)',
+            PLACE_INDICATOR_THRESHOLD,
+          ),
+        );
+        indicators.append(grid);
+      } else {
+        // Withheld (inconclusive or conflicting origin evidence).
+        const msg = df.withheld_message || (
+          status === 'conflicting_evidence'
+            ? 'Deepfake assessment withheld because the origin evidence is contradictory.'
+            : 'Deepfake assessment not triggered because AI-origin evidence was insufficient.'
+        );
+        subtitle.textContent = msg;
+
+        const note = document.createElement('div');
+        note.className = 'withheld-note';
+        note.textContent = msg;
+        indicators.append(note);
+      }
+    }
+
+    // One indicator tile. Always shows the observed value AND the
+    // activation threshold, so borderline cases (e.g. face confidence
+    // 0.74 vs the 0.75 gate) are interpretable at a glance.
+    function indicatorTile(label, indicator, metricLabel, threshold) {
+      const tile = document.createElement('div');
+      tile.className = 'indicator';
+      const detected = indicator && indicator.detected;
+      const analysis = (indicator && indicator.analysis) || {};
+      const conf = analysis.confidence;
+      const stateText = detected ? 'Detected' : 'Not detected';
+      const stateClass = detected ? 'detected' : 'not-detected';
+      const humanLabel = analysis.label ? ` · ${analysis.label}` : '';
+      const observed = fmtNum(conf, 4);
+      const thresholdStr = fmtNum(threshold, 2);
+      tile.innerHTML = `
+        <div class="indicator-name">${label}</div>
+        <div class="indicator-state ${stateClass}">${stateText}${humanLabel}</div>
+        <div class="indicator-metric">${metricLabel}: ${observed} (activation threshold ${thresholdStr}).</div>
       `;
+      return tile;
+    }
 
-      item.addEventListener('click', () => {
-        const found = currentSessionHistory.find(h => h.id === resultItem.id);
-        if (found) {
-          renderAnalysisResults(found);
+    // ---------- Advanced disclosures -------------------------------
+    function renderAdvancedFusion(fusion) {
+      const dl = $('#adv-fusion-kv');
+      if (!fusion || !fusion.explanation) { dl.innerHTML = ''; return; }
+      const e = fusion.explanation;
+      fillMetrics(dl, [
+        ['Strategy', textOr(fusion.strategy_name)],
+        ['Combined score', fmtPct(fusion.probability, 2)],
+        ['Level-1 is_ai (fusion.is_ai)', fusion.is_ai ? 'yes' : 'no'],
+        ['w_meta (nominal)', textOr(e.w_meta_nominal)],
+        ['w_visual (nominal)', textOr(e.w_visual_nominal)],
+        ['w_meta (effective, normalised)', textOr(e.w_meta_effective)],
+        ['w_visual (effective, normalised)', textOr(e.w_visual_effective)],
+        ['a_meta (reliability)', textOr(e.meta_accuracy)],
+        ['a_visual (reliability)', textOr(e.visual_accuracy)],
+        ['metadata P(AI)_m', textOr(e.metadata_ai_prob)],
+        ['visual P(AI)_v', textOr(e.visual_ai_prob_raw)],
+        ['cropped visual P(AI)_vcf', textOr(e.cropped_visual_ai_prob)],
+        ['effective visual P(AI)_v*', textOr(e.visual_ai_prob_effective)],
+        ['Level-1 threshold θ_I', textOr(e.decision_threshold)],
+      ]);
+    }
+
+    function renderAdvancedMeta(meta, prov) {
+      const dl = $('#adv-meta-features');
+      if (meta && meta.features) {
+        const rows = Object.entries(meta.features).map(([k, v]) => [k, String(v)]);
+        fillMetrics(dl, rows);
+      } else { dl.innerHTML = ''; }
+
+      const pv = $('#adv-provenance-kv');
+      if (prov) {
+        fillMetrics(pv, [
+          ['status', textOr(prov.status)],
+          ['manifest_found', String(!!prov.manifest_found)],
+          ['validation_passed', prov.validation_passed === null ? NOT_AVAILABLE : String(prov.validation_passed)],
+          ['signer_trusted', prov.signer_trusted === null ? NOT_AVAILABLE : String(prov.signer_trusted)],
+          ['validation_state', textOr(prov.validation_state)],
+          ['origin_claim', textOr(prov.origin_claim)],
+          ['has_ai_generation_assertion', String(!!prov.has_ai_generation_assertion)],
+          ['has_ai_manipulation_assertion', String(!!prov.has_ai_manipulation_assertion)],
+          ['claim_generator', textOr(prov.claim_generator)],
+          ['software_agents', (prov.software_agents || []).join(', ') || NOT_AVAILABLE],
+          ['actions', (prov.actions || []).join(', ') || NOT_AVAILABLE],
+          ['digital_source_types', (prov.digital_source_types || []).join(', ') || NOT_AVAILABLE],
+          ['validation_errors', (prov.validation_errors || []).join('; ') || NOT_AVAILABLE],
+          ['rationale', polish(textOr(prov.rationale))],
+        ]);
+      }
+    }
+
+    function renderAdvancedWatermark(wm) {
+      const dl = $('#adv-wm-kv');
+      if (!wm) { dl.innerHTML = ''; return; }
+      fillMetrics(dl, [
+        ['scheme', textOr(wm.scheme)],
+        ['status', textOr(wm.status)],
+        ['detected', String(!!wm.detected)],
+        ['variant_used', textOr(wm.variant_used)],
+        ['supported_variants', (wm.supported_variants || []).join(', ')],
+        ['schema_version', wm.schema_version === null ? NOT_AVAILABLE : String(wm.schema_version)],
+        ['payload_preview', textOr(wm.payload_preview)],
+        ['payload_truncated', String(!!wm.payload_truncated)],
+        ['Thesis POC AI-origin registered', wm.ai_origin_payload_registered === null ? NOT_AVAILABLE : String(wm.ai_origin_payload_registered)],
+        ['Thesis POC AI-origin description', textOr(wm.ai_origin_payload_description)],
+        ['processing_time_seconds', textOr(wm.processing_time_seconds)],
+        ['error_details', textOr(wm.error_details)],
+        ['rationale', polish(textOr(wm.rationale))],
+      ]);
+      $('#adv-wm-scope').textContent = polish(wm.scope_statement || '');
+    }
+
+    function renderAdvancedHash(hash) {
+      $('#adv-hash-digest').textContent = (hash && hash.sha256) || NOT_AVAILABLE;
+      const dl = $('#adv-hash-kv');
+      if (!hash) { dl.innerHTML = ''; return; }
+      const m = hash.match;
+      fillMetrics(dl, [
+        ['scheme', textOr(hash.scheme)],
+        ['status', textOr(hash.status)],
+        ['registry_available', String(!!hash.registry_available)],
+        ['registry_path', textOr(hash.registry_path)],
+        ['registry_entry_count', hash.registry_entry_count === null ? NOT_AVAILABLE : String(hash.registry_entry_count)],
+        ['match.sha256', m ? textOr(m.sha256) : NOT_AVAILABLE],
+        ['match.origin_label', m ? textOr(m.origin_label) : NOT_AVAILABLE],
+        ['match.provider', m ? textOr(m.provider) : NOT_AVAILABLE],
+        ['match.model', m ? textOr(m.model) : NOT_AVAILABLE],
+        ['match.source_reference', m ? textOr(m.source_reference) : NOT_AVAILABLE],
+        ['match.notes', m ? textOr(m.notes) : NOT_AVAILABLE],
+        ['error_details', textOr(hash.error_details)],
+        ['rationale', polish(textOr(hash.rationale))],
+      ]);
+      $('#adv-hash-scope').textContent = polish(hash.scope_statement || '');
+    }
+
+    function renderAdvancedVisual(data) {
+      const heatmaps = $('#adv-heatmaps');
+      heatmaps.innerHTML = '';
+      const v = data.visual || {};
+      const cv = data.cropped_visual;
+      if (v.gradcam_b64) heatmaps.append(heatmapFrame('Whole-image occlusion saliency', v.gradcam_b64));
+      if (cv && cv.gradcam_b64) heatmaps.append(heatmapFrame('Cropped-face occlusion saliency', cv.gradcam_b64));
+      if (cv && cv.cropped_face_b64) heatmaps.append(heatmapFrame('Cropped face', cv.cropped_face_b64));
+
+      const scoresBody = $('#adv-visual-scores');
+      scoresBody.innerHTML = '';
+      const scores = v.all_scores || {};
+      for (const [label, prob] of Object.entries(scores)) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${label}</td><td>${fmtPct(prob, 2)}</td>`;
+        scoresBody.append(tr);
+      }
+
+      if (cv && cv.all_scores) {
+        $('#adv-crop-heading').hidden = false;
+        $('#adv-crop-scores-tbl').hidden = false;
+        const body = $('#adv-crop-scores');
+        body.innerHTML = '';
+        for (const [label, prob] of Object.entries(cv.all_scores)) {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${label}</td><td>${fmtPct(prob, 2)}</td>`;
+          body.append(tr);
         }
-      });
+      } else {
+        $('#adv-crop-heading').hidden = true;
+        $('#adv-crop-scores-tbl').hidden = true;
+      }
+    }
 
-      // Insert at the top of history
-      historyList.insertBefore(item, historyList.firstChild);
+    function heatmapFrame(caption, b64) {
+      const frame = document.createElement('div');
+      frame.className = 'heatmap-frame';
+      const img = document.createElement('img');
+      img.src = 'data:image/jpeg;base64,' + b64;
+      img.alt = caption;
+      const cap = document.createElement('div');
+      cap.className = 'heatmap-caption';
+      cap.textContent = caption;
+      frame.append(img, cap);
+      return frame;
+    }
+
+    function renderAdvancedLandmark(df) {
+      const wrap = $('#adv-landmark-wrap');
+      const body = $('#adv-landmark-rows');
+      body.innerHTML = '';
+      const analysis = df && df.landmark_analysis;
+      const allMatches = analysis && analysis.all_matches;
+      if (!allMatches || Object.keys(allMatches).length === 0) {
+        wrap.hidden = true;
+        return;
+      }
+      wrap.hidden = false;
+      const rows = Object.entries(allMatches)
+        .map(([label, sims]) => [label, sims.reduce((a, b) => a + b, 0) / sims.length])
+        .sort((a, b) => b[1] - a[1]);
+      for (const [label, mean] of rows) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${label}</td><td>${fmtNum(mean, 4)}</td>`;
+        body.append(tr);
+      }
     }
   </script>
 </body>

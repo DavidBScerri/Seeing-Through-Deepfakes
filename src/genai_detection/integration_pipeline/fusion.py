@@ -1,11 +1,26 @@
 """
-Decision-Fusion Engine — combines outputs from the Metadata Module and
-the Visual Classifier into a single AI-generated probability.
+Level-1 inferential AI-origin scoring — strategies for turning per-module
+signals into one continuous inferential score ``P_I(AI)``.
 
-Strategies:
-    1. WeightedAverageFusion  — weighted linear combination with accuracy scaling.
-    2. ConservativeThresholdFusion — flags AI only when both modules agree (AND-gate).
-    3. BayesianFusion — treats each module as independent evidence and applies Bayes' rule.
+MSc-canonical strategy (2026-09-20, authorised by David):
+    * :class:`VisualInferentialFusion` — face-aware visual-only inferential
+      score. ``P_v*(AI) = max(P_v(AI), P_v_face(AI))`` when a valid face crop
+      exists, else ``P_v*(AI) = P_v(AI)``. Metadata is still extracted and
+      exposed on the UI as contextual evidence, but is NOT numerically fused
+      into ``P_I(AI)`` and cannot independently trigger AI-support. The
+      ``theta_v`` threshold is calibrated on validation data only
+      (``config.VISUAL_DECISION_THRESHOLD``).
+
+Legacy / historical strategies (preserved verbatim as work-placement paper trail):
+    * :class:`WeightedAverageFusion` — reliability-weighted metadata+visual
+      average with ``w_m=0.30``, ``w_v=0.70``, ``a_m=0.70``, ``a_v=0.9311``
+      and canonical fused threshold ``0.16`` (dual-cohort optimum, 2026-09-06;
+      **superseded** by validation-only calibration but reproducible for the
+      historical paper trail — see docs and CLAUDE.md).
+    * :class:`ConservativeThresholdFusion` — flags AI only when both modules
+      agree (AND-gate). Experimental; never wired to the deployed pipeline.
+    * :class:`BayesianFusion` — treats each module as independent evidence
+      and applies Bayes' rule. Experimental.
 """
 
 from __future__ import annotations
@@ -99,6 +114,21 @@ class FusionStrategy(ABC):
 
 class WeightedAverageFusion(FusionStrategy):
     """
+    HISTORICAL / LEGACY — work-placement reliability-weighted average.
+
+    Preserved verbatim so the placement-report numbers, the E1@0.16 archive,
+    and the E6 ``run_03_commfor384_thr016`` bulk-evaluation results remain
+    fully reproducible. **Superseded** as the MSc-canonical Level-1 strategy
+    by :class:`VisualInferentialFusion` (David, 2026-09-20) because:
+
+      * Neutral metadata (``P(AI)_m ≈ 0.5``) numerically pushes the fused
+        score above the ``0.16`` threshold on its own — ``meta=0.5, visual=0``
+        yields ``≈ 0.122``, and any small visual signal crosses the boundary.
+        That contradicts the intended meaning of ``0.5`` = "uncertain".
+      * The ``0.16`` threshold was selected using cohorts drawn from
+        ``combined_dataset/test`` and CommunityForensics-Eval, so test data
+        influenced threshold selection.
+
     Weighted average of metadata and visual AI probabilities.
     If a cropped face probability is provided, the visual component uses
     max(visual_prob, cropped_visual_prob).
@@ -283,8 +313,76 @@ class BayesianFusion(FusionStrategy):
         )
 
 
+class VisualInferentialFusion(FusionStrategy):
+    """
+    MSc-canonical Level-1 strategy (David, 2026-09-20).
+
+    Face-aware visual inferential AI-origin score. Metadata is deliberately
+    NOT part of ``P_I(AI)`` — see the module docstring for the two
+    methodological problems this addresses. Conventional (unauthenticated)
+    metadata is still extracted, scored and displayed by the pipeline as
+    parallel contextual evidence, but has no numeric effect on the
+    canonical Level-1 score and cannot independently trigger
+    ``AIOriginStatus.AI_SUPPORTED``.
+
+    Formula::
+
+        P_v*(AI) = max(P_v(AI), P_v_face(AI))    if cropped_visual_ai_prob is not None
+                 = P_v(AI)                        otherwise
+        I+ ⇔ P_v*(AI) >= theta_v                  (config.VISUAL_DECISION_THRESHOLD)
+
+    The value produced is a **visual inferential AI-origin score**, NOT a
+    calibrated probability of authenticity — the CF-384 sigmoid output is
+    an inferential decision-support signal and is treated as one.
+
+    Args:
+        decision_threshold: ``theta_v`` — the visual inferential AI-origin
+            threshold. Passed in explicitly rather than defaulted so a
+            caller can never accidentally use a pre-calibration placeholder.
+    """
+
+    def __init__(self, decision_threshold: float):
+        self.decision_threshold = decision_threshold
+
+    def fuse(
+        self,
+        metadata_ai_prob: float,
+        visual_ai_prob: float,
+        cropped_visual_ai_prob: float | None = None,
+    ) -> FusionResult:
+        has_crop = cropped_visual_ai_prob is not None
+        if has_crop:
+            effective_visual_ai_prob = max(visual_ai_prob, cropped_visual_ai_prob)
+        else:
+            effective_visual_ai_prob = visual_ai_prob
+
+        effective_visual_ai_prob = max(0.0, min(1.0, float(effective_visual_ai_prob)))
+
+        return FusionResult(
+            ai_probability=round(effective_visual_ai_prob, 4),
+            is_ai=effective_visual_ai_prob >= self.decision_threshold,
+            formula_name="Visual Inferential (face-aware max, metadata contextual only)",
+            explanation={
+                "strategy": "visual_inferential",
+                "visual_ai_prob_raw": round(visual_ai_prob, 4),
+                "cropped_visual_ai_prob": round(cropped_visual_ai_prob, 4) if has_crop else None,
+                "visual_ai_prob_effective": round(effective_visual_ai_prob, 4),
+                # Reported so the UI can render the metadata card side-by-side,
+                # but with zero effect on the canonical Level-1 score. The MSc
+                # methodological correction requires metadata to remain
+                # contextual only.
+                "metadata_ai_prob": round(metadata_ai_prob, 4),
+                "metadata_effect_on_score": 0.0,
+                "metadata_contextual_only": True,
+                "combined_score": round(effective_visual_ai_prob, 4),
+                "decision_threshold": self.decision_threshold,
+            },
+        )
+
+
 AVAILABLE_STRATEGIES: dict[str, type[FusionStrategy]] = {
-    "weighted_average": WeightedAverageFusion,
+    "visual_inferential": VisualInferentialFusion,   # MSc-canonical (2026-09-20)
+    "weighted_average": WeightedAverageFusion,       # historical / legacy
     "conservative_threshold": ConservativeThresholdFusion,
     "bayesian": BayesianFusion,
 }

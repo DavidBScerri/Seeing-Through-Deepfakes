@@ -11,6 +11,7 @@ test update.
 import pytest
 
 from src.genai_detection.integration_pipeline.fusion import (
+    VisualInferentialFusion,
     WeightedAverageFusion,
     ConservativeThresholdFusion,
     BayesianFusion,
@@ -113,6 +114,10 @@ class TestExtractVisualAiProbability:
 
 class TestGetFusionStrategy:
     def test_factory_returns_each_strategy(self):
+        assert isinstance(
+            get_fusion_strategy("visual_inferential", decision_threshold=0.5),
+            VisualInferentialFusion,
+        )
         assert isinstance(get_fusion_strategy("weighted_average"), WeightedAverageFusion)
         assert isinstance(get_fusion_strategy("conservative_threshold"), ConservativeThresholdFusion)
         assert isinstance(get_fusion_strategy("bayesian"), BayesianFusion)
@@ -120,3 +125,139 @@ class TestGetFusionStrategy:
     def test_factory_rejects_unknown_name(self):
         with pytest.raises(ValueError):
             get_fusion_strategy("majority_vote")
+
+
+# ---------------------------------------------------------------------------
+# MSc-canonical strategy: face-aware visual-only inferential score
+# (David, 2026-09-20). Metadata must be strictly no-op — the corrective pass
+# was motivated precisely by the neutral-metadata leak in WeightedAverageFusion.
+# ---------------------------------------------------------------------------
+
+
+class TestVisualInferentialFusion:
+    THRESHOLD = 0.5  # arbitrary test threshold — decoupled from config.py
+
+    @pytest.mark.parametrize("meta_prob", [0.01, 0.50, 0.99])
+    def test_metadata_has_zero_effect_on_score(self, meta_prob):
+        """Metadata 0.01/0.50/0.99 all yield the same canonical Level-1 score
+        when visual inputs are identical — this is the load-bearing property
+        of the corrected strategy."""
+        strategy = VisualInferentialFusion(decision_threshold=self.THRESHOLD)
+        result_low = strategy.fuse(
+            metadata_ai_prob=0.01, visual_ai_prob=0.30, cropped_visual_ai_prob=0.45
+        )
+        result_mid = strategy.fuse(
+            metadata_ai_prob=0.50, visual_ai_prob=0.30, cropped_visual_ai_prob=0.45
+        )
+        result_high = strategy.fuse(
+            metadata_ai_prob=0.99, visual_ai_prob=0.30, cropped_visual_ai_prob=0.45
+        )
+        # Score identical regardless of metadata
+        assert result_low.ai_probability == result_mid.ai_probability == result_high.ai_probability
+        # Decision identical regardless of metadata
+        assert result_low.is_ai == result_mid.is_ai == result_high.is_ai
+        # And the effective score is the visual max, not any function of meta
+        assert result_mid.ai_probability == pytest.approx(0.45)
+
+    def test_metadata_alone_cannot_trigger_ai_positive(self):
+        """meta=0.99, visual=0 must NOT clear any positive threshold ≥ 0.
+        Contrast with WeightedAverageFusion, where meta=0.5, visual=0 already
+        yields ≈ 0.122 and can therefore clear a 0.16 boundary."""
+        strategy = VisualInferentialFusion(decision_threshold=0.16)
+        result = strategy.fuse(metadata_ai_prob=0.99, visual_ai_prob=0.0)
+        assert result.ai_probability == pytest.approx(0.0)
+        assert result.is_ai is False
+
+    def test_whole_image_only_when_no_face_crop(self):
+        strategy = VisualInferentialFusion(decision_threshold=self.THRESHOLD)
+        result = strategy.fuse(metadata_ai_prob=0.5, visual_ai_prob=0.72)
+        assert result.ai_probability == pytest.approx(0.72)
+        assert result.explanation["cropped_visual_ai_prob"] is None
+        assert result.explanation["visual_ai_prob_effective"] == pytest.approx(0.72)
+
+    def test_face_crop_max_takes_stronger_crop(self):
+        strategy = VisualInferentialFusion(decision_threshold=self.THRESHOLD)
+        result = strategy.fuse(
+            metadata_ai_prob=0.5, visual_ai_prob=0.30, cropped_visual_ai_prob=0.80
+        )
+        assert result.ai_probability == pytest.approx(0.80)
+        assert result.explanation["visual_ai_prob_effective"] == pytest.approx(0.80)
+
+    def test_face_crop_max_ignores_weaker_crop(self):
+        strategy = VisualInferentialFusion(decision_threshold=self.THRESHOLD)
+        result = strategy.fuse(
+            metadata_ai_prob=0.5, visual_ai_prob=0.85, cropped_visual_ai_prob=0.20
+        )
+        assert result.ai_probability == pytest.approx(0.85)
+        assert result.explanation["visual_ai_prob_effective"] == pytest.approx(0.85)
+
+    def test_threshold_boundary_just_below(self):
+        strategy = VisualInferentialFusion(decision_threshold=0.50)
+        result = strategy.fuse(metadata_ai_prob=0.99, visual_ai_prob=0.4999)
+        assert result.is_ai is False
+
+    def test_threshold_boundary_exactly_at(self):
+        strategy = VisualInferentialFusion(decision_threshold=0.50)
+        result = strategy.fuse(metadata_ai_prob=0.01, visual_ai_prob=0.50)
+        assert result.is_ai is True
+
+    def test_threshold_boundary_just_above(self):
+        strategy = VisualInferentialFusion(decision_threshold=0.50)
+        result = strategy.fuse(metadata_ai_prob=0.01, visual_ai_prob=0.5001)
+        assert result.is_ai is True
+
+    def test_explanation_marks_metadata_contextual(self):
+        result = VisualInferentialFusion(decision_threshold=self.THRESHOLD).fuse(
+            metadata_ai_prob=0.9, visual_ai_prob=0.1
+        )
+        assert result.explanation["metadata_contextual_only"] is True
+        assert result.explanation["metadata_effect_on_score"] == 0.0
+        assert result.explanation["strategy"] == "visual_inferential"
+        # Metadata value is still surfaced so the UI can render it
+        assert result.explanation["metadata_ai_prob"] == 0.9
+
+    def test_formula_name_signals_msc_canonical_strategy(self):
+        result = VisualInferentialFusion(decision_threshold=self.THRESHOLD).fuse(
+            metadata_ai_prob=0.5, visual_ai_prob=0.5
+        )
+        assert "Visual Inferential" in result.formula_name
+
+
+class TestVisualInferentialCannotTriggerLevel2AiSupported:
+    """metadata-only inputs must not produce AI_SUPPORTED at Level 2 either.
+
+    Guards the end-to-end plumbing: even if a caller feeds an extreme
+    metadata_ai_prob to VisualInferentialFusion, the resulting FusionResult
+    must have ai_probability driven entirely by the visual signal, so
+    assess_ai_origin's inferential_positive check on that probability
+    cannot fire.
+    """
+
+    def test_metadata_at_099_visual_at_zero_stays_inconclusive(self):
+        from src.genai_detection.integration_pipeline.evidence_integration import (
+            AIOriginStatus,
+            assess_ai_origin,
+        )
+        from src.genai_detection.metadata_module import ProvenanceResult, ProvenanceStatus
+        from src.genai_detection.hash_module import HashLookupResult, HashLookupStatus
+        from src.genai_detection.watermark_module import TrustMarkResult, TrustMarkStatus
+        from src.genai_detection.watermark_module import load_ai_origin_watermark_registry
+
+        strategy = VisualInferentialFusion(decision_threshold=0.5)
+        fusion = strategy.fuse(metadata_ai_prob=0.99, visual_ai_prob=0.0)
+
+        provenance = ProvenanceResult(status=ProvenanceStatus.ABSENT)
+        watermark = TrustMarkResult(status=TrustMarkStatus.NOT_DETECTED)
+        hash_lookup = HashLookupResult(
+            scheme="SHA-256", sha256="0" * 64, status=HashLookupStatus.NO_MATCH
+        )
+        assessment = assess_ai_origin(
+            fusion_result=fusion,
+            provenance=provenance,
+            watermark=watermark,
+            hash_lookup=hash_lookup,
+            ai_watermark_registry=load_ai_origin_watermark_registry(),
+            inferential_threshold=0.5,
+        )
+        assert assessment.status == AIOriginStatus.INCONCLUSIVE
+        assert assessment.inferential_positive is False

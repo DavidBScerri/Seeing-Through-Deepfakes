@@ -32,7 +32,18 @@ from src.genai_detection.integration_pipeline.fusion import (
     extract_visual_ai_probability,
     crop_face_region,
 )
-from src.genai_detection.watermark_module import TrustMarkDetector, TrustMarkStatus
+from src.genai_detection.integration_pipeline.evidence_integration import (
+    AIOriginAssessment,
+    AIOriginStatus,
+    assess_ai_origin,
+)
+from src.genai_detection.watermark_module import (
+    AIOriginWatermarkRegistry,
+    TrustMarkDetector,
+    TrustMarkResult,
+    TrustMarkStatus,
+    load_ai_origin_watermark_registry,
+)
 from src.genai_detection.hash_module import (
     HashLookupResult,
     HashLookupStatus,
@@ -107,9 +118,14 @@ class PipelineRequestHandler(BaseHTTPRequestHandler):
                 visual_classifier = self.server.visual_classifier
                 deepfake_classifier = self.server.deepfake_classifier
                 # Watermark detector is scheme-specific (Adobe TrustMark).
-                # Deliberately kept off the fusion path — see run_analysis_pipeline
-                # docstring and CLAUDE.md's fusion-formula rule.
+                # Its raw detection is kept off the Level-1 fusion path,
+                # but the Level-2 evidence-integration layer consumes its
+                # typed result along with the AI-origin payload registry.
                 watermark_detector = getattr(self.server, "watermark_detector", None)
+                # Explicit POC mapping deciding which decoded TrustMark
+                # payloads count as AI-origin markers (W+). Loaded once
+                # at startup so a request never touches the filesystem.
+                ai_watermark_registry = getattr(self.server, "ai_watermark_registry", None)
                 # Hash registry may be a live HashRegistry, a typed
                 # HashLookupResult sentinel (startup failure — the
                 # sentinel preserves REGISTRY_UNAVAILABLE vs
@@ -125,6 +141,7 @@ class PipelineRequestHandler(BaseHTTPRequestHandler):
                     filename=filename,
                     watermark_detector=watermark_detector,
                     hash_registry=hash_registry,
+                    ai_watermark_registry=ai_watermark_registry,
                 )
                 
                 self.send_response(200)
@@ -190,51 +207,57 @@ def parse_multipart_form(body: bytes, content_type: str) -> tuple[bytes | None, 
 _WATERMARK_PAYLOAD_PREVIEW_LEN = 32
 
 
-def _build_watermark_payload(watermark_detector, file_data: bytes) -> dict[str, object]:
+def _run_watermark_detector(watermark_detector, file_data: bytes) -> TrustMarkResult:
     """
-    Runs the (optional) TrustMark detector against the uploaded bytes
-    and shapes its :class:`TrustMarkResult` into the JSON dict the
-    frontend renders.
+    Run the (optional) TrustMark detector against the uploaded bytes
+    and return its typed :class:`TrustMarkResult`.
 
     Missing detector, missing library, missing weights and unexpected
-    exceptions all resolve to a stable-shape dict — the analysis
+    exceptions all resolve to a stable-shape result — the analysis
     request must still succeed when TrustMark is not installed or its
-    model is unavailable.
-
-    The payload is truncated to a short preview so an unusually long
-    or binary-looking decoded string does not bloat the JSON response;
-    the full decoded string stays available to research consumers via
-    the detector's return value directly.
+    model is unavailable. The typed result is what the Level-2
+    evidence-integration layer consumes (mapped to a component with
+    ``INCONCLUSIVE`` polarity on any unavailable state).
     """
-    from src.genai_detection.watermark_module import (
-        SCHEME_NAME as _WM_SCHEME,
-        SCOPE_STATEMENT as _WM_SCOPE,
-        SUPPORTED_VARIANTS as _WM_VARIANTS,
-        TrustMarkResult,
-        TrustMarkStatus as _WMStatus,
-    )
-
     if watermark_detector is None:
         # No detector attached — never invent a "not detected" result.
-        result = TrustMarkResult(
-            status=_WMStatus.DETECTOR_UNAVAILABLE,
+        return TrustMarkResult(
+            status=TrustMarkStatus.DETECTOR_UNAVAILABLE,
             rationale=(
                 "TrustMark detector is not attached to this server build. "
                 "Watermark evidence card is unavailable."
             ),
             error_details="watermark_detector is None on the server object.",
         )
-    else:
-        try:
-            result = watermark_detector.analyse(file_data)
-        except Exception as exc:
-            traceback.print_exc()
-            result = TrustMarkResult(
-                status=_WMStatus.ERROR,
-                rationale="TrustMark detector raised unexpectedly.",
-                error_details=f"{type(exc).__name__}: {exc}",
-            )
+    try:
+        return watermark_detector.analyse(file_data)
+    except Exception as exc:
+        traceback.print_exc()
+        return TrustMarkResult(
+            status=TrustMarkStatus.ERROR,
+            rationale="TrustMark detector raised unexpectedly.",
+            error_details=f"{type(exc).__name__}: {exc}",
+        )
 
+
+def _watermark_result_to_dict(
+    result: TrustMarkResult,
+    ai_watermark_registry: AIOriginWatermarkRegistry | None = None,
+) -> dict[str, object]:
+    """
+    Shape a :class:`TrustMarkResult` into the JSON dict the frontend
+    renders on the Watermark Evidence card.
+
+    The payload is truncated to a short preview so an unusually long or
+    binary-looking decoded string does not bloat the JSON response; the
+    full decoded string stays available to research consumers via the
+    detector's return value directly.
+
+    When ``ai_watermark_registry`` is supplied, the response also names
+    whether the decoded payload is registered as an AI-origin marker
+    (POC semantic mapping) — the UI uses this to show a clear "AI-origin
+    payload" / "generic payload" tag without re-implementing the lookup.
+    """
     payload_preview: str | None = None
     payload_truncated = False
     if result.payload is not None:
@@ -243,6 +266,14 @@ def _build_watermark_payload(watermark_detector, file_data: bytes) -> dict[str, 
             payload_truncated = True
         else:
             payload_preview = result.payload
+
+    ai_origin_payload_registered: bool | None = None
+    ai_origin_payload_description: str | None = None
+    if result.status is TrustMarkStatus.DETECTED and ai_watermark_registry is not None:
+        registered = ai_watermark_registry.lookup(result.payload)
+        ai_origin_payload_registered = registered is not None
+        if registered is not None:
+            ai_origin_payload_description = registered.description
 
     return {
         "scheme": result.scheme,
@@ -256,11 +287,29 @@ def _build_watermark_payload(watermark_detector, file_data: bytes) -> dict[str, 
         # something long or binary-looking.
         "payload_preview": payload_preview,
         "payload_truncated": payload_truncated,
+        # Explicit POC semantic mapping — is this decoded payload
+        # registered as an AI-origin marker? None when detection was
+        # unsuccessful; boolean when detection succeeded. Making it
+        # explicit here means the UI never has to re-implement the
+        # lookup or invent "TrustMark = AI-generated" by mistake.
+        "ai_origin_payload_registered": ai_origin_payload_registered,
+        "ai_origin_payload_description": ai_origin_payload_description,
         "rationale": result.rationale,
         "error_details": result.error_details,
         "processing_time_seconds": result.processing_time_seconds,
         "scope_statement": result.scope_statement,
     }
+
+
+def _build_watermark_payload(watermark_detector, file_data: bytes) -> dict[str, object]:
+    """
+    Back-compat shim: run the detector and shape it to a dict in one call.
+
+    Kept because a few tests import this name. New code should call
+    :func:`_run_watermark_detector` + :func:`_watermark_result_to_dict`
+    directly so the typed result can also feed Level-2 assessment.
+    """
+    return _watermark_result_to_dict(_run_watermark_detector(watermark_detector, file_data))
 
 
 def _hash_result_to_dict(result: HashLookupResult) -> dict[str, object]:
@@ -278,13 +327,13 @@ def _hash_result_to_dict(result: HashLookupResult) -> dict[str, object]:
     }
 
 
-def _build_hash_payload(
+def _compute_hash_result(
     hash_registry: HashRegistry | HashLookupResult | None,
     file_data: bytes,
-) -> dict[str, object]:
+) -> HashLookupResult:
     """
-    Compute the SHA-256 digest of the uploaded bytes and shape the
-    result for the frontend Hash Evidence card.
+    Compute the SHA-256 digest of the uploaded bytes and return the
+    typed :class:`HashLookupResult` for that digest.
 
     The digest is computed on the ORIGINAL upload bytes — before any
     PIL decode or re-encode — so the digest matches what a user would
@@ -300,62 +349,64 @@ def _build_hash_payload(
       should see, not a silent "unavailable" downgrade.
     * ``None`` — no registry is attached to this backend build at all
       → :attr:`HashLookupStatus.REGISTRY_UNAVAILABLE`.
-
-    Every branch always includes the uploaded file's SHA-256 digest in
-    the response so the operator can copy it from the UI.
     """
+    from src.genai_detection.hash_module import (
+        SCHEME_NAME as _HASH_SCHEME,
+        SCOPE_STATEMENT as _HASH_SCOPE,
+    )
+
     digest = sha256_bytes(file_data)
 
     # Typed startup-failure sentinel from load_registry(). Preserve the
     # original status (unavailable vs invalid) and the diagnostic
     # ``error_details``; only fill in the digest for this upload.
     if isinstance(hash_registry, HashLookupResult):
-        return _hash_result_to_dict(hash_registry.model_copy(update={"sha256": digest}))
+        return hash_registry.model_copy(update={"sha256": digest})
 
     if hash_registry is None:
-        from src.genai_detection.hash_module import (
-            SCHEME_NAME as _HASH_SCHEME,
-            SCOPE_STATEMENT as _HASH_SCOPE,
-        )
-        return {
-            "scheme": _HASH_SCHEME,
-            "sha256": digest,
-            "status": HashLookupStatus.REGISTRY_UNAVAILABLE.value,
-            "registry_available": False,
-            "registry_path": None,
-            "registry_entry_count": None,
-            "match": None,
-            "rationale": (
+        return HashLookupResult(
+            scheme=_HASH_SCHEME,
+            sha256=digest,
+            status=HashLookupStatus.REGISTRY_UNAVAILABLE,
+            match=None,
+            registry_available=False,
+            registry_path=None,
+            registry_entry_count=None,
+            rationale=(
                 "No hash registry is attached to this backend build. "
                 "Hash evidence is INCONCLUSIVE — nothing was compared. "
                 "This is NOT the same as 'no match' or 'not AI-generated'."
             ),
-            "error_details": "hash_registry is None on the server object.",
-            "scope_statement": _HASH_SCOPE,
-        }
+            error_details="hash_registry is None on the server object.",
+            scope_statement=_HASH_SCOPE,
+        )
 
     try:
-        result = hash_registry.lookup(digest)
+        return hash_registry.lookup(digest)
     except Exception as exc:
-        from src.genai_detection.hash_module import (
-            SCHEME_NAME as _HASH_SCHEME,
-            SCOPE_STATEMENT as _HASH_SCOPE,
-        )
         traceback.print_exc()
-        return {
-            "scheme": _HASH_SCHEME,
-            "sha256": digest,
-            "status": HashLookupStatus.ERROR.value,
-            "registry_available": True,
-            "registry_path": str(getattr(hash_registry, "path", "")) or None,
-            "registry_entry_count": None,
-            "match": None,
-            "rationale": "Hash registry lookup raised unexpectedly.",
-            "error_details": f"{type(exc).__name__}: {exc}",
-            "scope_statement": _HASH_SCOPE,
-        }
+        return HashLookupResult(
+            scheme=_HASH_SCHEME,
+            sha256=digest,
+            status=HashLookupStatus.ERROR,
+            match=None,
+            registry_available=True,
+            registry_path=str(getattr(hash_registry, "path", "")) or None,
+            registry_entry_count=None,
+            rationale="Hash registry lookup raised unexpectedly.",
+            error_details=f"{type(exc).__name__}: {exc}",
+            scope_statement=_HASH_SCOPE,
+        )
 
-    return _hash_result_to_dict(result)
+
+def _build_hash_payload(
+    hash_registry: HashRegistry | HashLookupResult | None,
+    file_data: bytes,
+) -> dict[str, object]:
+    """Back-compat shim used by a couple of tests. Prefer
+    :func:`_compute_hash_result` + :func:`_hash_result_to_dict` in new
+    code so the typed result can also feed Level-2 assessment."""
+    return _hash_result_to_dict(_compute_hash_result(hash_registry, file_data))
 
 
 def _temp_suffix_for(filename: str | None) -> str:
@@ -375,30 +426,65 @@ def run_analysis_pipeline(
     filename=None,
     watermark_detector=None,
     hash_registry=None,
+    ai_watermark_registry: AIOriginWatermarkRegistry | None = None,
 ):
     """
-    Runs the full evidence pipeline against one uploaded image and
-    returns the JSON payload the frontend expects.
+    Runs the full three-level evidence pipeline against one uploaded image.
 
-    ``watermark_detector`` is optional. When supplied it produces a
-    scheme-specific TrustMark evidence card exposed under the
-    ``watermark`` key of the response — the result is deliberately NOT
-    fed into fusion, and adding a fusion weight for it would need
-    separate evaluation and David's sign-off (see CLAUDE.md).
-    When absent, the response still carries a ``watermark`` block with
-    ``status=detector_unavailable`` so the UI can render a stable card
-    on every build.
+    Level 1 — continuous inferential AI-origin scoring (MSc-canonical
+    ``VisualInferentialFusion``, 2026-09-20). ``P_I(AI)`` is the face-aware
+    visual inferential score ``max(P(AI)_v, P(AI)_vcf)`` when a face crop
+    is available, else ``P(AI)_v``. The ``theta_v`` threshold
+    (``config.VISUAL_DECISION_THRESHOLD``) is validation-selected — see
+    ``outputs/visual_threshold_calibration_validation/``. Conventional
+    (unauthenticated) metadata is still extracted and scored so the UI can
+    render it as parallel contextual evidence, but it has zero effect on
+    the canonical Level-1 score. The historical work-placement
+    ``WeightedAverageFusion`` remains selectable via
+    ``config.FUSION_STRATEGY = "weighted_average"`` for reproducing the
+    E1@0.16 and E6 run_03 archives, but is not the canonical strategy.
+
+    Level 2 — overall AI-origin assessment (MSc extension).
+        The continuous score is combined with typed structured evidence
+        from three additional transparency mechanisms — C2PA provenance,
+        Adobe TrustMark watermarks (only via the explicit AI-origin
+        payload registry), and SHA-256 registry lookups. The output is an
+        :class:`AIOriginAssessment` with status
+        ``AI_SUPPORTED`` / ``INCONCLUSIVE`` / ``CONFLICTING_EVIDENCE``.
+
+    Level 3 — conditional deepfake-relevant semantic assessment.
+        Runs only when Level 2 == ``AI_SUPPORTED``. Reports the person /
+        place indicators separately (YuNet face confidence, DINOv2
+        landmark cosine similarity) — no composite deepfake probability
+        is computed, because averaging those uncalibrated scalars would
+        not have a defensible interpretation.
+
+    ``watermark_detector`` is optional. When absent the response still
+    carries a ``watermark`` block with ``status=detector_unavailable``
+    so the UI can render a stable card on every build. The typed result
+    is consumed by Level 2 regardless — an unavailable detector maps to
+    an INCONCLUSIVE watermark component, never to "no watermark".
 
     ``hash_registry`` is optional. The SHA-256 digest of the ORIGINAL
-    uploaded bytes is always computed and returned under ``hash``; when
-    a registry is supplied, its lookup result populates the same
-    section. Hash results are also deliberately NOT fed into fusion in
-    this iteration.
+    uploaded bytes is always computed. When a registry is supplied, its
+    lookup result populates the ``hash`` section AND feeds Level 2 via
+    the matched record's origin label.
+
+    ``ai_watermark_registry`` is the explicit POC semantic mapping
+    deciding which decoded TrustMark payloads count as AI-origin
+    markers (W+). Defaults to the module-shipped registry when omitted.
     """
+    if ai_watermark_registry is None:
+        ai_watermark_registry = load_ai_origin_watermark_registry()
     # SHA-256 must be computed on the ORIGINAL bytes, before any PIL
     # decode or re-encode — otherwise the digest is a digest of Pillow's
     # canonicalisation, not of the file the user uploaded.
-    hash_payload = _build_hash_payload(hash_registry, file_data)
+    #
+    # We keep the typed HashLookupResult around: Level-2 assessment
+    # needs it (an EXACT_MATCH against an AI-labelled record is H+),
+    # and the JSON dict is a straight shape-conversion of it.
+    hash_result = _compute_hash_result(hash_registry, file_data)
+    hash_payload = _hash_result_to_dict(hash_result)
 
     pil_image = Image.open(io.BytesIO(file_data))
     if pil_image.mode != "RGB":
@@ -491,7 +577,19 @@ def run_analysis_pipeline(
 
     # Decision fusion
     strategy_name = config.FUSION_STRATEGY
-    if strategy_name == "weighted_average":
+    if strategy_name == "visual_inferential":
+        # MSc-canonical (David, 2026-09-20) — face-aware visual-only
+        # inferential score. Metadata is passed through so the FusionResult
+        # can show it in the explanation for the UI's metadata card, but it
+        # has zero numerical effect on the canonical Level-1 score.
+        strategy = get_fusion_strategy(
+            "visual_inferential",
+            decision_threshold=config.VISUAL_DECISION_THRESHOLD,
+        )
+        inferential_threshold = config.VISUAL_DECISION_THRESHOLD
+    elif strategy_name == "weighted_average":
+        # HISTORICAL / legacy — reproduces the placement-report and E1@0.16
+        # numbers exactly; not the canonical MSc code path.
         strategy = get_fusion_strategy(
             "weighted_average",
             w_meta=config.W_META,
@@ -500,63 +598,128 @@ def run_analysis_pipeline(
             meta_accuracy=config.META_ACCURACY,
             visual_accuracy=config.VISUAL_ACCURACY,
         )
+        inferential_threshold = config.WA_DECISION_THRESHOLD
     elif strategy_name == "conservative_threshold":
         strategy = get_fusion_strategy(
             "conservative_threshold",
             meta_threshold=config.CT_META_THRESHOLD,
             visual_threshold=config.CT_VISUAL_THRESHOLD,
         )
+        # Experimental AND-gate has no continuous threshold semantics that
+        # map onto Level 2 — reuse the visual threshold for I+ so the two
+        # levels stay consistent when this experimental strategy is on.
+        inferential_threshold = config.VISUAL_DECISION_THRESHOLD
     elif strategy_name == "bayesian":
         strategy = get_fusion_strategy(
             "bayesian",
             prior=config.BAYES_PRIOR,
             decision_threshold=config.BAYES_THRESHOLD,
         )
+        inferential_threshold = config.BAYES_THRESHOLD
     else:
         raise ValueError(f"Unknown fusion strategy '{strategy_name}'")
 
+    # Level 1 — continuous inferential AI-origin score.
+    # Under the MSc-canonical strategy (VisualInferentialFusion) this is the
+    # face-aware visual-only score P_v* = max(P_v, P_v_face). Metadata is
+    # NOT numerically fused into the canonical score; it is exposed in the
+    # response so the frontend can render it as parallel contextual evidence.
     fusion_result = strategy.fuse(
         metadata_ai_prob=meta_result.ai_probability,
         visual_ai_prob=visual_ai_prob,
         cropped_visual_ai_prob=cropped_visual_ai_prob,
     )
 
-    # Conditional deepfake analysis
+    # Watermark detection runs on the original bytes — moved ahead of
+    # Level-2 assessment because the typed TrustMarkResult is one of
+    # its four inputs. Runs even for inferential-inconclusive cases: a
+    # registered AI-origin payload can trigger AI_SUPPORTED on its own.
+    watermark_result = _run_watermark_detector(watermark_detector, file_data)
+
+    # Level 2 — overall AI-origin assessment (MSc extension).
+    # Combines the continuous inferential score with typed structured
+    # evidence from C2PA provenance, TrustMark watermarks (only via the
+    # explicit AI-origin payload registry) and SHA-256 registry lookups.
+    ai_origin_assessment = assess_ai_origin(
+        fusion_result=fusion_result,
+        provenance=meta_result.provenance,
+        watermark=watermark_result,
+        hash_lookup=hash_result,
+        ai_watermark_registry=ai_watermark_registry,
+        inferential_threshold=inferential_threshold,
+    )
+
+    # Level 3 — conditional deepfake-relevant semantic assessment.
+    # The gate is now Level 2's AI_SUPPORTED status, NOT the raw Level-1
+    # `fusion_result.is_ai` — structured evidence may trigger this stage
+    # even below the inferential threshold, and contradictory evidence
+    # must withhold it even above the inferential threshold.
     deepfake_result_data = None
-    if fusion_result.is_ai:
+    face_indicator = False
+    place_indicator = False
+    if ai_origin_assessment.status is AIOriginStatus.AI_SUPPORTED:
         deepfake_result = deepfake_classifier.predict(pil_image)
         da = deepfake_result.get("deepfake_analysis")
-        
-        is_deepfake = da.get("is_deepfake", False) if da else False
-        has_face = da.get("has_face", False) if da else False
-        has_place = da.get("has_place", False) if da else False
 
-        if is_deepfake:
-            verdict = "Potential Deepfake"
-            verdict_type = "deepfake"
-        else:
-            verdict = "Likely AI Generated"
-            verdict_type = "ai_generated"
+        # Individual semantic indicators — presented separately in the
+        # UI. Deliberately NOT averaged into a composite deepfake
+        # "probability": YuNet confidence and DINOv2 cosine similarity
+        # are uncalibrated and semantically distinct quantities, and a
+        # naive mean would have no defensible interpretation.
+        face_indicator = bool(da.get("has_face", False)) if da else False
+        place_indicator = bool(da.get("has_place", False)) if da else False
 
         deepfake_result_data = {
-            "has_face": has_face,
-            "has_place": has_place,
+            "assessment_triggered": True,
+            "person_indicator": {
+                "detected": face_indicator,
+                "analysis": da.get("face_analysis") if da else None,
+            },
+            "place_indicator": {
+                "detected": place_indicator,
+                "analysis": da.get("landmark_analysis") if da else None,
+            },
+            # Back-compat aliases for any frontend still reading the
+            # old shape — never rely on these in new code.
+            "has_face": face_indicator,
+            "has_place": place_indicator,
             "face_analysis": da.get("face_analysis") if da else None,
             "landmark_analysis": da.get("landmark_analysis") if da else None,
         }
-    else:
-        # A fused-negative decision is INCONCLUSIVE, not "Likely Real".
-        # The framework has no positive signal that would prove camera
-        # or human origin; it just failed to accumulate enough evidence
-        # for AI. Reporting 1 - P(AI) as "real confidence" would let a
-        # missing-metadata + non-committal visual classifier read as
-        # authenticity, which is exactly the failure mode PROJECT.md's
-        # "neutral-on-missing metadata" rule exists to prevent.
-        verdict = (
-            f"No supported AI-origin signal detected — inconclusive "
-            f"(fused P(AI) = {fusion_result.ai_probability:.2%})."
-        )
+    elif ai_origin_assessment.status is AIOriginStatus.INCONCLUSIVE:
+        deepfake_result_data = {
+            "assessment_triggered": False,
+            "withheld_reason": "inconclusive_ai_origin",
+            "withheld_message": (
+                "Deepfake assessment not triggered because AI-origin "
+                "evidence was insufficient."
+            ),
+        }
+    else:  # CONFLICTING_EVIDENCE
+        deepfake_result_data = {
+            "assessment_triggered": False,
+            "withheld_reason": "conflicting_evidence",
+            "withheld_message": (
+                "Deepfake assessment withheld because the origin "
+                "evidence is contradictory."
+            ),
+        }
+
+    # Verdict — the top-of-UI summary label. Depends on Level 2 status
+    # and, for AI_SUPPORTED, on whether at least one person/place
+    # indicator was detected.
+    if ai_origin_assessment.status is AIOriginStatus.INCONCLUSIVE:
+        verdict = "Inconclusive"
         verdict_type = "inconclusive"
+    elif ai_origin_assessment.status is AIOriginStatus.CONFLICTING_EVIDENCE:
+        verdict = "Conflicting Evidence"
+        verdict_type = "conflicting_evidence"
+    elif face_indicator or place_indicator:
+        verdict = "Potential Deepfake"
+        verdict_type = "deepfake"
+    else:
+        verdict = "Likely AI Generated"
+        verdict_type = "ai_generated"
 
     meta_features = meta_result.features
     meta_features_dict = {
@@ -578,15 +741,17 @@ def run_analysis_pipeline(
         "suspicious_perfect_timestamp": meta_features.suspicious_perfect_timestamp,
     }
 
-    # Watermark evidence (Adobe TrustMark, scheme-specific). Runs on
-    # the original bytes we already have, so no re-decoding into a
-    # possibly resized PIL image touches the pixels TrustMark reads.
-    # NOT fed into fusion — see run_analysis_pipeline docstring.
-    watermark_dict = _build_watermark_payload(watermark_detector, file_data)
+    # Watermark evidence (Adobe TrustMark, scheme-specific). Already
+    # computed above so Level-2 assessment could consume it; now shape
+    # it to a JSON dict for the frontend Watermark card. The AI-origin
+    # registry membership is baked into the dict so the UI can render
+    # "AI-origin payload" vs "generic payload" without re-doing the
+    # lookup.
+    watermark_dict = _watermark_result_to_dict(watermark_result, ai_watermark_registry)
 
-    # Provenance is a SEPARATE evidence object — the fusion formula in
-    # this task is intentionally unchanged, so this block reports the
-    # C2PA validator's findings without folding them into P(AI)_m.
+    # Provenance is a SEPARATE evidence object under Level 1's fusion
+    # (its formula stays unchanged) — but Level 2 consumes its typed
+    # result to decide C+ / contradictory-evidence.
     provenance = meta_result.provenance
     provenance_dict = {
         "status": provenance.status.value,
@@ -608,12 +773,22 @@ def run_analysis_pipeline(
     return {
         "verdict": verdict,
         "verdict_type": verdict_type,
+        # Level 1 — continuous inferential AI-origin score. This is the
+        # composite decision-support estimate inherited from the
+        # work-placement architecture — NOT a statistically calibrated
+        # probability of authenticity. The UI must present it under a
+        # subtitle to that effect (see web/index.html).
         "fusion": {
             "probability": fusion_result.ai_probability,
             "is_ai": fusion_result.is_ai,
             "strategy_name": fusion_result.formula_name,
             "explanation": fusion_result.explanation,
         },
+        # Level 2 — overall AI-origin assessment. Combines Level 1 with
+        # typed structured evidence from provenance, watermark and hash.
+        # Consumers should treat this — not fusion.is_ai — as the
+        # authoritative gate on the deepfake stage.
+        "ai_origin_assessment": ai_origin_assessment.model_dump(mode="json"),
         "metadata": {
             "probability": meta_result.ai_probability,
             "decision": meta_result.decision,
@@ -665,6 +840,7 @@ class PipelineHTTPServer(HTTPServer):
         deepfake_classifier,
         watermark_detector=None,
         hash_registry=None,
+        ai_watermark_registry: AIOriginWatermarkRegistry | None = None,
     ):
         self.visual_classifier = visual_classifier
         self.deepfake_classifier = deepfake_classifier
@@ -675,6 +851,15 @@ class PipelineHTTPServer(HTTPServer):
         # Loading fails soft: an unavailable/invalid registry surfaces
         # in the Hash Evidence card, not as a server crash.
         self.hash_registry = hash_registry
+        # Explicit POC mapping deciding which decoded TrustMark payloads
+        # count as AI-origin markers (W+). Loaded once at startup so a
+        # request never touches the filesystem; loading failures fall
+        # back to an empty registry (no payload counts as AI-origin).
+        self.ai_watermark_registry = (
+            ai_watermark_registry
+            if ai_watermark_registry is not None
+            else load_ai_origin_watermark_registry()
+        )
         super().__init__(server_address, RequestHandlerClass)
 
 
@@ -683,6 +868,7 @@ def create_server(
     deepfake_classifier,
     watermark_detector=None,
     hash_registry=None,
+    ai_watermark_registry: AIOriginWatermarkRegistry | None = None,
 ):
     """Binds a PipelineHTTPServer on a free localhost port and returns (server, url)."""
     port = find_free_port()
@@ -693,6 +879,7 @@ def create_server(
         deepfake_classifier,
         watermark_detector=watermark_detector,
         hash_registry=hash_registry,
+        ai_watermark_registry=ai_watermark_registry,
     )
     return server, f"http://127.0.0.1:{port}"
 
@@ -702,6 +889,7 @@ def start_server_thread(
     deepfake_classifier,
     watermark_detector=None,
     hash_registry=None,
+    ai_watermark_registry: AIOriginWatermarkRegistry | None = None,
 ):
     global _active_server, _server_thread
 
@@ -719,6 +907,7 @@ def start_server_thread(
         deepfake_classifier,
         watermark_detector=watermark_detector,
         hash_registry=hash_registry,
+        ai_watermark_registry=ai_watermark_registry,
     )
     _active_server = server
 

@@ -186,7 +186,7 @@ def _flag(baseline_pred: int, transformed_pred: int) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _summary_per_transformation(rows: list[dict]) -> dict[str, Any]:
+def _summary_per_transformation(rows: list[dict], threshold: float) -> dict[str, Any]:
     """Compute per-transformation metrics from the row list.
 
     Kept in-file so it stays adjacent to the row schema — the aggregation
@@ -208,7 +208,7 @@ def _summary_per_transformation(rows: list[dict]) -> dict[str, Any]:
     for tf, tf_rows in per_tf.items():
         labels = np.array([r["ground_truth"] for r in tf_rows], dtype=int)
         probs = np.array([r["transformed_ai_prob"] for r in tf_rows], dtype=float)
-        preds = (probs >= config.WA_DECISION_THRESHOLD).astype(int)
+        preds = (probs >= threshold).astype(int)
 
         deltas = np.array(
             [r["ai_prob_delta"] for r in tf_rows if r["ai_prob_delta"] is not None],
@@ -226,7 +226,7 @@ def _summary_per_transformation(rows: list[dict]) -> dict[str, Any]:
             "n": int(len(tf_rows)),
             "n_real": int((labels == LABEL_REAL).sum()),
             "n_ai": int((labels == LABEL_AI).sum()),
-            "threshold": config.WA_DECISION_THRESHOLD,
+            "threshold": threshold,
             "accuracy": float(accuracy_score(labels, preds)),
             "precision": float(prec),
             "recall": float(rec),
@@ -371,11 +371,23 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--model-id", type=str, default=COMMFOR_MODEL_384,
         help="HuggingFace repo of the CF checkpoint to score.",
     )
+    p.add_argument(
+        "--threshold", type=float, default=None,
+        help=(
+            "Classification threshold applied to the effective visual score. "
+            "Default: use config.VISUAL_DECISION_THRESHOLD (MSc-canonical). "
+            "Pass 0.16 to reproduce the archived E1@0.16 numbers, or 0.55 for "
+            "the pre-2026-09-06 archive."
+        ),
+    )
     return p.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
+    threshold = (
+        args.threshold if args.threshold is not None else config.VISUAL_DECISION_THRESHOLD
+    )
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
     print(f"Sampling {args.sample_size} images from {args.split_dir} ...")
@@ -428,7 +440,7 @@ def main(argv: list[str] | None = None) -> int:
             ts = time.perf_counter()
             p_ai = _run_classifier_on_bytes(classifier, tf_bytes)
             elapsed = time.perf_counter() - ts
-            pred = _classify(p_ai, config.WA_DECISION_THRESHOLD)
+            pred = _classify(p_ai, threshold)
 
             if tf_name == "original_copy":
                 baseline_probs[sample.index] = p_ai
@@ -478,13 +490,18 @@ def main(argv: list[str] | None = None) -> int:
             f"(first 5: {missing[:5]}). Refusing to write summary."
         )
 
-    summary = _summary_per_transformation(rows)
+    summary = _summary_per_transformation(rows, threshold)
     summary_run = {
         "model_id": args.model_id,
         "split_dir": str(args.split_dir),
         "sample_size": len(samples),
         "seed": args.seed,
-        "threshold": config.WA_DECISION_THRESHOLD,
+        "threshold": threshold,
+        "threshold_source": (
+            "config.VISUAL_DECISION_THRESHOLD (MSc-canonical, validation-selected)"
+            if args.threshold is None
+            else "CLI override --threshold (reproduction/archive run)"
+        ),
         "transformations": tf_names,
         "row_count": len(rows),
         "wall_clock_seconds": time.perf_counter() - t_start,

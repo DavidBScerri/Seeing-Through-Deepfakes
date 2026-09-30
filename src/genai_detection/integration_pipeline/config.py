@@ -1,66 +1,96 @@
 """
 Live configuration for the integration pipeline (web app / demo).
 
-One place for the fusion weights, accuracy scalars and decision thresholds
-so the entry points stop drifting apart (GAPS.md #2).
+MSc-canonical configuration (David, 2026-09-20)
+================================================
 
-Canonical values, confirmed by David on 2026-07-19, updated 2026-09-06:
-  - fused decision threshold = **0.16** (David, 2026-09-06). Lowered from
-    0.55 after the visual-classifier threshold sweep at
-    `outputs/visual_classifier_threshold_sweep/` showed that CF-384's
-    sigmoid output is calibrated conservatively: at 0.55 the model
-    achieves in-distribution recall 0.570 (F1 0.695, AUC 0.861 on n=200
-    from `combined_dataset/test`) and out-of-distribution recall 0.890
-    (F1 0.932, AUC 0.993 on n=200 across 20 CF-eval generators). A
-    fine-grained sweep of 0.10 → 0.20 in 0.01 steps identified **0.16**
-    as the dual-cohort optimum on all three aggregate criteria (avg
-    Youden's J 0.735, avg F1 0.850, avg accuracy 0.868) — see
-    `outputs/visual_classifier_threshold_sweep/` for the coarse grid and
-    the fine-sweep log. At 0.16: in-distribution acc 0.770 / F1 0.736 /
-    Youden's J 0.540; out-of-distribution acc 0.965 / F1 0.964 /
-    Youden's J 0.930. Historical 0.55 values (canonical David 2026-07-19)
-    are retained verbatim in the older evaluation JSONs under
-    `src/genai_detection/visual_module/outputs/` and in the historical
-    E1 archive at `outputs/robustness_visual_classifier_thr055_historical/`
-    — do not delete or rerun those, they are the paper trail. The 0.25
-    previously in app.py was a temporary testing value from when the
-    visual classifier was mispaired with its base model; the placement
-    report's §3.4 prints 0.5; the earlier 0.55 stood until 2026-09-06.
+The MSc-canonical Level-1 strategy is a **face-aware visual-only inferential
+AI-origin score** — :class:`~src.genai_detection.integration_pipeline.fusion
+.VisualInferentialFusion`. Conventional (unauthenticated) metadata is still
+extracted and displayed as parallel contextual evidence but has zero effect
+on the canonical Level-1 score and cannot independently trigger
+:attr:`AIOriginStatus.AI_SUPPORTED`. This corrects two methodological
+problems with the placement-report ``WeightedAverageFusion`` strategy:
 
-Canonical visual backbone, changed by David on 2026-08-12:
-  - visual model = OwensLab/commfor-model-384 (official Community Forensics
-    weights, Park & Owens arXiv:2411.04125), used out of the box — no
-    fine-tuning delta. Replaces the run_01_stage2A fine-tuned ViT on
-    dima806/ai_vs_real_image_detection, which is now a documented
-    alternative/comparison model, not the canonical one.
-    Reason: generalisation to unseen generators, not in-distribution fit —
-    see run_07_visual_backend_comparison_eval_results.json. On the
-    21-generator external Community Forensics eval set, commfor-384 scores
-    pooled AUC 0.994 / mAcc 0.931 vs the fine-tuned ViT's 0.761 / 0.676. The
-    fine-tuned ViT only wins on the in-distribution combined_test split
-    (AUC 0.921 vs 0.822), which is not representative of "any AI generator,
-    long term" — the report's own §-numbers for the fine-tuned model still
-    stand as historical results for that model, unaffected by this switch.
-  - visual_accuracy (a_v) = 0.9311, the commfor-384 mean-per-generator
-    accuracy (mAcc, averaged evenly over the 17 scorable generators in the
-    same eval run) rather than pooled accuracy, so no single large generator
-    dominates the reliability scalar. Replaces the report's Annex II(2)
-    Stage-2 figure (0.84), which was the fine-tuned ViT's own accuracy and
-    no longer describes the deployed model.
+1. Neutral / missing metadata is defined as ``P(AI)_m ≈ 0.50``, but under
+   ``WeightedAverageFusion`` (w_m=0.30, w_v=0.70, a_m=0.70, a_v=0.9311) and
+   the historical ``0.16`` threshold, ``meta=0.50, visual=0`` alone yields
+   a fused score of ``≈ 0.122`` — a tiny visual signal crosses the boundary.
+   That contradicts the intended meaning of ``0.50`` = "uncertain".
+2. The ``0.16`` threshold was selected on cohorts drawn from
+   ``combined_dataset/test`` and CommunityForensics-Eval, so test /
+   evaluation data influenced threshold selection.
 
-These are the thesis's empirical constants — any further change needs
-David's sign-off and must be reported, not silently applied.
+The corrected canonical threshold ``theta_v`` (VISUAL_DECISION_THRESHOLD) is
+selected on the **validation** split of ``combined_dataset`` only, by
+maximising Youden's J on the deployed effective score
+``max(P_v(whole), P_v(face_crop))`` — see
+``outputs/visual_threshold_calibration_validation/summary_results.json`` for
+the full record. Once frozen, ``theta_v`` is evaluated (but never re-tuned)
+on the test split and on the CF-eval external cohort — outputs live under
+``outputs/visual_frozen_threshold_evaluation/``.
+
+Canonical visual backbone (David, 2026-08-12; unchanged)
+--------------------------------------------------------
+* Visual model = ``OwensLab/commfor-model-384`` (official Community
+  Forensics weights, Park & Owens arXiv:2411.04125), used out of the box.
+* CommunityForensics-Eval was used for **backbone selection** (see
+  ``run_07_visual_backend_comparison_eval_results.json``) but not for
+  ``theta_v`` selection. The frozen-threshold evaluation reports pooled CF
+  metrics at ``theta_v`` — those numbers therefore reflect deployment
+  behaviour, not a threshold that was tuned to CF.
+
+Historical / superseded constants (retained for reproducibility)
+----------------------------------------------------------------
+``W_META``, ``W_VISUAL``, ``META_ACCURACY``, ``VISUAL_ACCURACY``, and
+``WA_DECISION_THRESHOLD = 0.16`` remain here so
+:class:`~src.genai_detection.integration_pipeline.fusion.WeightedAverageFusion`
+still reproduces the placement-report numbers, the E1@0.16 archive, the
+2026-09-06 threshold-sweep evidence at
+``outputs/visual_classifier_threshold_sweep/``, and the E6
+``run_03_commfor384_thr016`` bulk-evaluation results **exactly**. Nothing
+consumes these on the canonical MSc code path.
+
+Any change to any of these constants remains a fusion-formula change and
+requires David's explicit sign-off — evolutions must stay interpretable
+weighted-evidence combinations, and every change must be reported, not
+silently applied.
 """
 
 # --- Fusion strategy selection -------------------------------------------
-FUSION_STRATEGY = "weighted_average"  # "weighted_average" | "conservative_threshold" | "bayesian"
+# MSc-canonical (David, 2026-09-20). The pipeline dispatches on this.
+FUSION_STRATEGY = "visual_inferential"  # "visual_inferential" | "weighted_average" | "conservative_threshold" | "bayesian"
 
-# --- Weighted-average fusion (the thesis formula, report §3.4) -----------
-W_META = 0.30            # w_m — importance of the metadata stream
-W_VISUAL = 0.70          # w_v — importance of the visual stream
-META_ACCURACY = 0.70     # a_m — reliability scalar for metadata
-VISUAL_ACCURACY = 0.9311  # a_v — commfor-384 mAcc, run_07 CF eval (David, 2026-08-12)
-WA_DECISION_THRESHOLD = 0.16  # canonical (David, 2026-09-06 — was 0.55; 0.16 = dual-cohort optimum from fine 0.10→0.20 sweep)
+# --- Visual inferential fusion (MSc-canonical, 2026-09-20) ---------------
+# theta_v — visual inferential AI-origin threshold. Selected on
+# combined_dataset/validation ONLY by maximising Youden's J on the deployed
+# effective score (max(whole-image, face-crop)). Tie-break: pick the HIGHER
+# threshold on an exact J-tie. See
+# outputs/visual_threshold_calibration_validation/summary_results.json for
+# the selected value, cohort size, seed, model and metrics at theta_v.
+#
+# The calibration script (visual_threshold_calibration_validation.py) writes
+# the raw selected value to that summary_results.json and this constant is
+# then updated by hand to the same value at documented precision (do NOT
+# round to make downstream results look better — record both raw and
+# deployed values in the summary).
+VISUAL_DECISION_THRESHOLD = 0.03173401206731796  # validation-selected θ_v (David, 2026-09-20; see outputs/visual_threshold_calibration_validation/summary_results.json — n=1000 balanced stratified sample from combined_dataset/validation, seed 42; Youden's J 0.502, tie-break higher threshold; TPR 0.712, FPR 0.21, F1 0.741, acc 0.751 on validation)
+
+# --- Weighted-average fusion (HISTORICAL / SUPERSEDED) -------------------
+# These constants are used ONLY by the reproduction code paths that still
+# exercise WeightedAverageFusion (the legacy tests pinning the placement
+# report's Annex-II fusion numbers, and the historical E1/E6 archives).
+# The MSc-canonical Level-1 strategy does not read them.
+W_META = 0.30            # w_m — importance of the metadata stream (historical)
+W_VISUAL = 0.70          # w_v — importance of the visual stream (historical)
+META_ACCURACY = 0.70     # a_m — reliability scalar for metadata (historical)
+VISUAL_ACCURACY = 0.9311  # a_v — commfor-384 mAcc, run_07 CF eval (historical)
+# HISTORICAL — dual-cohort optimum from the 2026-09-06 fine 0.10→0.20 sweep
+# (in-distribution combined_dataset/test n=200 + external CF-eval n=200).
+# Retained here only so WeightedAverageFusion can reproduce the E1@0.16 and
+# E6 run_03 archives exactly. NOT the MSc-canonical decision threshold —
+# see VISUAL_DECISION_THRESHOLD above.
+WA_DECISION_THRESHOLD = 0.16
 
 # --- Conservative threshold fusion (experimental AND-gate) ---------------
 CT_META_THRESHOLD = 0.70

@@ -210,15 +210,35 @@ def test_post_analyse_returns_json_with_pipeline_shape(stub_server):
     payload = json.loads(resp.read())
 
     # Shape checks — the frontend depends on these keys existing.
-    for key in ("verdict", "verdict_type", "fusion", "metadata", "visual", "watermark", "hash"):
+    for key in (
+        "verdict", "verdict_type", "fusion", "ai_origin_assessment",
+        "metadata", "provenance", "visual", "watermark", "hash", "deepfake",
+    ):
         assert key in payload, f"missing {key} in analyse response"
     assert isinstance(payload["fusion"]["probability"], float)
     assert isinstance(payload["fusion"]["is_ai"], bool)
     assert 0.0 <= payload["metadata"]["probability"] <= 1.0
     assert 0.0 <= payload["visual"]["probability"] <= 1.0
-    # No face in the stub, so cropped_visual is None and no deepfake stage ran.
+    # No face in the stub visual pipeline.
     assert payload.get("cropped_visual") is None
-    assert payload.get("deepfake") is None
+
+    # Under Phase-2 semantics, the stub's registered AI-labelled hash
+    # match provides H+, which forces AIOriginStatus.AI_SUPPORTED even
+    # though the stubbed visual classifier keeps the Level-1 inferential
+    # score below the 0.16 threshold. The deepfake stage therefore runs
+    # and reports "no person / place indicators", so the verdict is
+    # "Likely AI Generated" (not "Potential Deepfake").
+    assert payload["verdict"] == "Likely AI Generated"
+    assert payload["verdict_type"] == "ai_generated"
+    ai = payload["ai_origin_assessment"]
+    assert ai["status"] == "ai_supported"
+    assert ai["hash_positive"] is True
+    assert ai["inferential_positive"] is False
+    assert ai["trigger_basis"] == "hash"
+    df = payload["deepfake"]
+    assert df["assessment_triggered"] is True
+    assert df["person_indicator"]["detected"] is False
+    assert df["place_indicator"]["detected"] is False
 
     # Watermark section — the frontend depends on the full shape of the
     # scheme-specific TrustMark card, including the scope statement so

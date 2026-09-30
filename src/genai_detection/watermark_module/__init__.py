@@ -28,6 +28,14 @@ from .models import (
     TrustMarkStatus,
 )
 from .trustmark_detector import ImageInput, TrustMarkDetector
+from .ai_origin_registry import (
+    AIOriginPayload,
+    AIOriginWatermarkRegistry,
+    DEFAULT_REGISTRY_PATH as AI_ORIGIN_REGISTRY_DEFAULT_PATH,
+    RUNTIME_REGISTRY_ENV as AI_ORIGIN_REGISTRY_RUNTIME_ENV,
+    SUPPORTED_ORIGIN_LABELS as AI_ORIGIN_SUPPORTED_LABELS,
+    load_ai_origin_watermark_registry,
+)
 
 __all__ = [
     "SCHEME_NAME",
@@ -38,4 +46,11 @@ __all__ = [
     "TrustMarkResult",
     "TrustMarkDetector",
     "ImageInput",
+    # AI-origin payload registry (explicit POC semantic mapping)
+    "AIOriginPayload",
+    "AIOriginWatermarkRegistry",
+    "AI_ORIGIN_REGISTRY_DEFAULT_PATH",
+    "AI_ORIGIN_REGISTRY_RUNTIME_ENV",
+    "AI_ORIGIN_SUPPORTED_LABELS",
+    "load_ai_origin_watermark_registry",
 ]

@@ -1,6 +1,12 @@
 # Seeing Through Deepfakes
 
-A multi-module detection system that combines visual classification, metadata forensics, and semantic analysis to identify AI-generated and deepfake imagery.
+M.Sc. dissertation proof-of-concept: a three-level AI-image / deepfake detection framework, framed against EU AI Act Article 50. Combines visual classification, metadata forensics, cryptographic provenance validation, watermark detection, and semantic analysis to identify AI-generated and deepfake imagery.
+
+## Detection levels
+
+1. **Level 1 — Continuous inferential AI-origin score.** Face-aware visual-only inferential score using the Community Forensics 384 classifier. Conventional metadata is extracted and displayed as contextual evidence but does not enter the canonical score.
+2. **Level 2 — Overall AI-origin assessment.** Combines the Level-1 score with typed C2PA provenance, Adobe TrustMark watermarks, and SHA-256 registry evidence. Produces `AI_SUPPORTED`, `INCONCLUSIVE`, or `CONFLICTING_EVIDENCE`.
+3. **Level 3 — Conditional deepfake-relevant assessment.** Runs only when Level 2 is `AI_SUPPORTED`. Reports person (YuNet face) and place (DINOv2+FAISS landmark) indicators separately — no composite deepfake probability.
 
 ## Project layout
 
@@ -12,7 +18,7 @@ src/
 │   ├── integration_pipeline/   # Decision-fusion engine + web backend (app.py)
 │   ├── watermark_module/       # Adobe TrustMark detector (scheme-specific)
 │   ├── hash_module/            # SHA-256 byte-exact registry lookup
-│   └── evaluation/             # (stub — cross-module robustness harness, Prompt 5)
+│   └── evaluation/             # Cross-module robustness and threshold calibration harness
 └── deepfake_detection/         # Conditional deepfake stage
     ├── deepfake_classifier.py  # YuNet face + DINOv2/FAISS landmark
     ├── gradcam_*_analysis.py   # Occlusion saliency (misnamed for history)
@@ -35,19 +41,23 @@ tests/
 
 ### Evidence categories and how they combine
 
-Four distinct evidence streams are produced per image. Only the first two
-currently feed the fusion probability `P(AI)`:
+Four distinct evidence streams are produced per image. Under the
+MSc-canonical Level-1 strategy (David, 2026-09-20) only the face-aware
+visual signal enters the canonical inferential score `P_v*(AI)`; every
+other stream — including conventional metadata — is exposed at Level 2 as
+typed evidence:
 
-| Category | Currently fused? | Notes |
+| Category | Contributes to canonical Level 1? | Notes |
 |---|---|---|
-| Heuristic metadata probability `P(AI)_m` | **Yes** — with `w_m`, `a_m` | Neutral 0.50 on missing metadata. Raw C2PA/provenance plumbing (`c2pa`, `claim_generator`, `created_software_agent`, `content credentials`, `manifest`) and ambiguous words (`synthetic`) contribute exactly zero to the score; they stay visible as descriptive rationale. |
-| Visual classifier probability `P(AI)_v*` | **Yes** — with `w_v`, `a_v` | Community Forensics 384. |
-| Validated C2PA provenance | **No** — separate structured evidence | Cryptographic validation, trust state, IPTC digital-source-type origin. |
-| TrustMark watermark + SHA-256 hash registry | **No** — separate structured evidence | Scheme-specific, byte-exact respectively. Absence is inconclusive; a positive TrustMark or hash match is only as trustworthy as its signer / registrar. |
+| Heuristic metadata probability `P(AI)_m` | **No** — contextual only | Neutral 0.50 on missing metadata. Rendered as a contextual card on the UI so a viewer can still read it, but has zero effect on the canonical Level-1 score and cannot independently trigger `AI_SUPPORTED` at Level 2. The historical `WeightedAverageFusion` (which did fuse this signal with `w_m=0.30, a_m=0.70`) survives as a legacy strategy behind `config.FUSION_STRATEGY = "weighted_average"`. |
+| Visual classifier probability `P(AI)_v*` | **Yes** — face-aware `max(P_v, P_v_face)` | Community Forensics 384. This IS the canonical Level-1 score. |
+| Validated C2PA provenance | **No** — separate structured evidence (Level 2) | Cryptographic validation, trust state, IPTC digital-source-type origin. |
+| TrustMark watermark + SHA-256 hash registry | **No** — separate structured evidence (Level 2) | Scheme-specific, byte-exact respectively. Absence is inconclusive; a positive TrustMark or hash match is only as trustworthy as its signer / registrar. |
 
-Adding a fusion weight for any of the second-tier signals requires a
-separate evaluation and David's sign-off per CLAUDE.md's fusion-formula
-rule. Absence of metadata, provenance, TrustMark, or a registry match
+Adding a fusion weight for any of the second-tier signals or restoring
+metadata into the canonical Level-1 numerator requires David's sign-off
+per the project's fusion-formula rule. Absence of metadata, provenance,
+TrustMark, or a registry match
 is always **inconclusive** — never rebranded as "real".
 
 ### What "provenance" actually means here
@@ -74,7 +84,7 @@ in the web UI. It is deliberately scheme-specific — this module speaks
 only about Adobe TrustMark watermarks — and it is **not** wired into the
 fusion formula in this iteration (adding a `w`/`a` pair requires
 separate evaluation and David's sign-off, per the fusion-formula rule
-in `CLAUDE.md`).
+in `fusion.py`).
 
 - **Supported variants:** whatever the installed `trustmark` library
   actually implements — today `Q`, `P`, `B`, `C` (the `model_type`
@@ -130,27 +140,41 @@ in `CLAUDE.md`).
 pip install -r requirements.txt
 ```
 
-ExifTool must be installed separately for the metadata module (`brew install exiftool` on macOS). The C2PA validator (`c2pa-python`) is pulled in by `requirements.txt`; when it is missing the provenance panel reports `validator_unavailable` rather than falling back to a heuristic guess.
-
-For reproducibility, exact locally-tested versions of the critical
-dependencies are recorded in [`constraints.txt`](constraints.txt) — pass
-it to pip alongside the requirements when you want the same environment
-Prompt 5's experiments were captured against:
+ExifTool must be installed separately for the metadata module:
 
 ```bash
-pip install -r requirements.txt -c constraints.txt
+brew install exiftool
 ```
 
+The C2PA validator (`c2pa-python`) is pulled in by `requirements.txt`; when it is missing the provenance panel reports `validator_unavailable` rather than falling back to a heuristic guess. Critical dependencies are pinned to exact tested versions in `requirements.txt`.
+
 ## Tests
+
+Run the full test suite:
 
 ```bash
 python -m pytest tests/
 ```
 
+An optional end-to-end TrustMark integration test (requires the `trustmark` library and model downloads) can be run separately:
+
+```bash
+pip install trustmark
+python -m pytest -m integration tests/test_trustmark_detector.py
+```
+
 ## Running
 
-Launch the web interface:
+Launch the web interface (binds to localhost only):
 
 ```bash
 python -m src.genai_detection.integration_pipeline.app
+```
+
+Other entry points:
+
+```bash
+python src/genai_detection/metadata_module/metadata_extraction.py IMG  # metadata analysis of one image
+python src/deepfake_detection/initialise_index.py                      # (re)build FAISS landmark index
+python -m src.genai_detection.evaluation.e7_integration_scenarios      # Level-2 policy validation
 ```
