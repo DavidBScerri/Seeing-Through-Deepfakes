@@ -13,7 +13,7 @@ Code: `src/genai_detection/dataset_integrity/`. Tests:
 
 | Role | Data | Used for |
 |---|---|---|
-| Model training | `combined_dataset/train` (27,696 rows) | Stage 1 and Stage 2A fine-tuning of the dima806 ViT comparator. CF-384 was **not** trained on it. |
+| Model training | `combined_dataset/train` (27,690 rows) | Stage 1 and Stage 2A fine-tuning of the dima806 ViT comparator. CF-384 was **not** trained on it. |
 | Model selection | `combined_dataset/validation` (3,462 rows) | ViT checkpoint selection (`load_best_model_at_end`, early stopping on accuracy). |
 | Model selection | `combined_dataset/test` + Community Forensics eval cohort (1,577 images, 21 generators) | Backbone comparison (Table 4, run_07) that led to choosing CF-384. |
 | Threshold calibration | 1,000-image balanced sample (seed 42) of `combined_dataset/validation` | θ_v = 0.03173 (Youden's J, face-aware score). Earlier exploratory thresholds (0.05 on 256 validation images; fused 0.16 chosen with test/CF data) are superseded. |
