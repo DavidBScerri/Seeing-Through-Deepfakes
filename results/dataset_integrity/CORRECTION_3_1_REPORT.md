@@ -384,13 +384,19 @@ The runbook is `scripts/correction_3_1/run_downstream.sh`. It checks
 θ_v = 0.8790642619132996 and writes only to
 `outputs/correction_3_1_downstream/`.
 
-| Experiment | What changes | Status |
+| Experiment | What changed | Result at θ_v 0.879 (`downstream_v1/`) |
 |---|---|---|
-| E1 (4.2.1, Table 8, Figure 10) | Cohort changes to 200 balanced images from the **revised** test partition. Of the original 200, 52 were 25×-repeated images also present in train, 27 shared bytes with the calibration sample, and 3 were duplicates within the cohort (`downstream_cohort_exposure.json`). Threshold changes to 0.879 | Prepared; needs the model machine |
-| E4 (4.3.2, Table 11, Figure 12) | θ_v is not involved. Only the 100 non-landmark controls change, to the revised test partition: 24 of the original 100 were repeated images and 2 were duplicates within the cohort. The 0.50 threshold is evaluated, not changed | Prepared; needs the model machine |
-| E6 (4.4.1, Table 12, Figure 13) | θ_v changes to 0.879 | Prepared; needs the model machine. **Projection, not a result:** every Level 1 score in Table 12 is ≤ 0.7108 < 0.879, so I+ would be "No" for all 12 images. With no TrustMark or hash evidence, all 12 would be INCONCLUSIVE. Expected outcomes would then hold for 6 of 12 (all 6 real images, including case 10, which no longer becomes a false Potential Deepfake). All 4 deepfake-style images and both other AI images would be missed |
-| E7 (4.4.2, Table 13) | I+ fixture changes to 0.95 and θ_v to 0.879 | **Rerun in the container: 12 of 12 reproduced**, and also 12 of 12 at the old θ. TrustMark was not installed in the container, so the real-asset watermark scenarios must be confirmed on the model machine |
-| Full pipeline (4.1.1) and CF cohort (4.1.1, Figure 8) | Already run at 0.879 (`recalibration_v1/`) | Done |
+| E1 (4.2.1, Table 8, Figure 10) | **Cohort:** 200 balanced images from the revised test partition. In the original cohort, 52 of the 200 were 25×-repeated images also present in train, 27 shared bytes with the calibration sample, and 3 were duplicates within the cohort.<br>**Threshold:** 0.879 | **Baseline:** accuracy 0.740, precision 0.875, recall 0.560, F1 0.683, AUC 0.783 [0.719, 0.848].<br>**Worst case, JPEG Q50:** accuracy 0.695, recall 0.430, 8.5% of decisions changed (17 of 200, all AI to real).<br>Full table in `e1_visual_robustness/summary_results.json`; paired tests in section 20 |
+| E4 (4.3.2, Table 11, Figure 12) | **Controls:** the 100 non-landmark controls now come from the revised test partition; 24 of the original 100 were repeated images.<br>θ_v plays no part. The 0.50 indicator threshold is unchanged | **At 0.50:** TPR 0.95 (95 of 100), FPR 0.09 (9 of 100).<br>**AUC:** 0.971 [0.951, 0.992].<br>**September:** 0.95, 0.10 and 0.975 |
+| E6, 12 images (4.4.1, Table 12, Figure 13) | **Threshold:** 0.879. The visual scores are identical to September's | **All 12 are Inconclusive.** Expected outcomes hold for 6 of 12 (September: 9 of 12).<br>**AI images:** all 4 deepfake-style images are now missed; the 2 ordinary AI images were Inconclusive in September too.<br>**Real images:** the false alarm on image 10 is gone.<br>**Level 2:** it had no other evidence (no watermark, no registry, no valid provenance; 3 images report `invalid_or_tampered`).<br>**Next:** David decided to expand E6 to 180 images with controlled TrustMark, SHA-256 and C2PA combinations. That work is in a separate workstream; the historical 12-image results are kept for comparison |
+| E7 (4.4.2, Table 13) | **I+ fixture:** raised to 0.95 | **12 of 12** on the model machine with TrustMark installed. This is a policy-conformance check, not a performance measure |
+| Full pipeline (4.1.1) and the CF cohort (4.1.1, Figure 8) | Run at 0.879 (`recalibration_v1/`) | Done |
+
+These runs used commit `8bd1509`, before the rounding fix in `16c895d`.
+
+* Only E6 passes through the changed code.
+* E6's highest Level 1 score is 0.7108, so rounding cannot change any of its decisions.
+* After `16c895d`, the model machine's full test suite gave 328 passed and 1 skipped.
 
 ## 14. ViT comparator: is retraining needed, and what would it cost?
 
@@ -466,17 +472,17 @@ Page numbers are the printed numbers.
 | 3.3.1 (45–48) | Calibration procedure (p. 47: 1,000-row sample, 0.0317) | Calibration now uses the full revised validation partition (2,498). Keep the rule; record the historical sample and the reason it changed |
 | 3.4 (55–57) | E1 design (pp. 56–57) | New cohort (revised test) and θ_v 0.879 |
 | 3.5.2 (60–61) | E4 controls (p. 61) | Controls now drawn from the revised test partition |
-| 3.6.1 (63) | θ_v value | 0.0317 becomes 0.8790642619; justify the operating point (5.1: FP/FN trade-off, flat J from 0.11 to 0.92) |
+| 3.6.1 (63) | θ_v value | 0.0317 becomes 0.8790642619; justify the operating point (5.1: FP/FN trade-off, flat J from 0.11 to 0.92). State that Level 2 decides on the unrounded score |
 | 3.7 (68–70) | Evaluation criteria | Add the paired bootstrap, the selection-instability bootstrap and fixed-threshold CIs |
-| 4.1.1 (71–76) | **Table 4** (p. 72) | Mark the ViT internal-test rows as affected by overlap; rerun the CF-384 internal-test row on the revised test, or caveat it |
+| 4.1.1 (71–76) | **Table 4** (p. 72) | Label the ViT internal-test rows as affected by overlap (wording in section 14); give no CI for them because no per-image scores exist. Give the CF-384 rows CIs: internal 0.822 [0.808, 0.835], CF cohort 0.994 [0.991, 0.996]. Add the CF-384 result on the revised test (0.776 whole-image) |
 | 4.1.1 | **Table 5** (p. 74) | Replace with revised validation and revised test at 0.879; keep the historical values as a separate, labelled row |
 | 4.1.1 | **Figure 9** (p. 75) | New confusion matrix on the revised test (TP 619, FP 126, TN 1,122, FN 631) |
 | 4.1.1 | **Figure 8** (p. 73) and CF text | CF ROC-AUC unchanged; the threshold-dependent CF figures change (accuracy 0.920, 1 of 489 false positives) |
 | 4.1.1 | New table or figure | Section 5 comparison table and the Youden's J curve (`youden_j_curve.png`), plus the face-max ablation with paired CIs (section 9) |
-| 4.2.1 (80–83) | **Table 8** (p. 81), **Figure 10** (p. 82) | From the E1 rerun |
-| 4.3.2 (90–91) | **Table 11** (p. 91), **Figure 12** | From the E4 rerun (known-landmark cohort unchanged) |
-| 4.4.1 (93–95) | **Table 12** (p. 94), **Figure 13** (p. 96), "9 of the 12" | From the E6 rerun (projection: 6 of 12, all AI images missed) |
-| 4.4.2 (96–97) | **Table 13** (p. 97) and the "0.72 … 0.02" text | I+ fixture 0.95; 12 of 12 reproduced at 0.879 |
+| 4.2.1 (80–83) | **Table 8** (p. 81), **Figure 10** (p. 82) | Replace with the E1 rerun (section 13). Add AUC CIs (section 19) and the paired tests (section 20). Redraw Figure 10 from `e1_visual_robustness/detailed_results.csv` |
+| 4.3.2 (90–91) | **Table 11** (p. 91), **Figure 12** | E4 rerun: TPR 0.95, FPR 0.09, AUC 0.971 [0.951, 0.992]; the known-landmark cohort is unchanged |
+| 4.4.1 (93–95) | **Table 12** (p. 94), **Figure 13** (p. 96), "9 of the 12" | Keep the September 12-image table as the historical comparison. Add the 0.879 rerun: all 12 Inconclusive, 6 of 12 expected. The 180-image E6 (separate workstream) then becomes the main E6 result |
+| 4.4.2 (96–97) | **Table 13** (p. 97) and the "0.72 … 0.02" text | Change the I+ fixture to 0.95, state that 0.72 would now be inferential-negative, and report 12 of 12 at 0.879 as policy conformance |
 | 4.5 (98–101) | Cross-experiment interpretation (pp. 100–101: case 10, 0.0554) | Rewrite: at 0.879 the false-alarm chain no longer occurs, but recall falls to about 0.50; discuss the trade-off |
 | 4.6 (101–104) | Limitations (p. 101: "1,000 of 3,462 validation rows") | Replace with the section 11 wording |
 | **Table 14** (p. 99) | Synthesis | Update the RQ2/RQ3 entries that quote Level 1 and E6 outcomes |
@@ -494,11 +500,9 @@ Page numbers are the printed numbers.
 
 ## 17. What remains
 
-* Run `run_downstream.sh` (E1, E4, E6, E7) on the model machine, then fill in
-  Tables 8, 11, 12 and 13.
+* Expanded E6 (180 images, controlled TrustMark, SHA-256 and C2PA combinations). This is in a separate workstream.
 * The ViT: mark it as affected (recommended) or retrain (section 14).
-* 5.2: AUC CIs for every cohort, and E1 paired tests (being handled in
-  another workstream).
+* 5.2: the E6 performance measures and their uncertainty, once the expanded E6 exists. AUC CIs for the ViT rows cannot be produced without rescoring.
 * Dissertation writing according to section 15.
 
 ## 18. Correction requirements addressed
@@ -512,15 +516,28 @@ Page numbers are the printed numbers.
 | 5.1 Repeat threshold selection on the reconstructed partitions | Done (section 8) |
 | 5.1 Face-aware max vs whole image alone | Done, with paired bootstrap CIs (section 9) |
 | 5.1 Justify the operating threshold, including FP/FN implications | Evidence ready (sections 6, 7 and 13); writing outstanding |
+| 5.2 CIs for all AUC values | Done for every AUC with per-image scores (section 19); ViT rows not estimable |
+| 5.2 Paired tests for each E1 transformation against baseline | Done (section 20) |
+| 5.2 Performance measures and uncertainty for the revised E6 | Waits on the expanded E6 |
 
 ## 19. AUC confidence intervals (correction 5.2)
 
-`scripts/correction_3_1/auc_confidence_intervals.py` → `auc_confidence_intervals.json`. Each AUC has a DeLong 95% CI and a label-stratified percentile bootstrap CI (2,000 resamples, seed 42); the two agree to about 0.001 throughout.
+Script: `scripts/correction_3_1/auc_confidence_intervals.py`. Output: `auc_confidence_intervals.json`.
+
+Each AUC has two 95% intervals:
+
+* DeLong;
+* a label-stratified percentile bootstrap (2,000 resamples, seed 42).
+
+The two agree to within about 0.002 everywhere.
+
+**Level 1 cohorts**
 
 | Cohort | n (AI / real) | AUC | DeLong 95% CI | Bootstrap 95% CI |
 |---|---|---:|---|---|
 | Original validation, 1,000 calibration sample (Table 5, historical) | 1,000 (500 / 500) | 0.830 | 0.805 to 0.854 | 0.805 to 0.854 |
 | Original test, 3,462 (Table 5, historical) | 3,462 (1,730 / 1,732) | 0.819 | 0.806 to 0.833 | 0.806 to 0.833 |
+| Original test, 3,462, whole-image (Table 4 CF-384 row, historical) | 3,462 (1,730 / 1,732) | 0.822 | 0.808 to 0.835 | 0.808 to 0.835 |
 | Revised validation, 2,498, face-aware | 2,498 (1,250 / 1,248) | 0.760 | 0.741 to 0.778 | 0.741 to 0.779 |
 | Revised validation, 2,498, whole-image | 2,498 (1,250 / 1,248) | 0.763 | 0.744 to 0.781 | 0.744 to 0.782 |
 | Revised test, 2,498, face-aware | 2,498 (1,250 / 1,248) | 0.774 | 0.756 to 0.792 | 0.756 to 0.791 |
@@ -528,25 +545,82 @@ Page numbers are the printed numbers.
 | Community Forensics cohort, 1,577, face-aware (Table 4 / Fig. 8 pooled) | 1,577 (1,088 / 489) | 0.994 | 0.991 to 0.996 | 0.991 to 0.996 |
 | Community Forensics cohort, 1,577, whole-image | 1,577 (1,088 / 489) | 0.994 | 0.991 to 0.996 | 0.991 to 0.996 |
 
-**Community Forensics per generator (Figure 8, CF-384 face-aware):** generators with at least 10 images in each class. Where AUC = 1.000 the DeLong interval collapses to a point; quote the bootstrap interval (also degenerate) with that caveat, or the exact count of misordered pairs (zero).
+**E1 rerun (Table 8)**
 
-| Generator | n (AI / real) | AUC | DeLong 95% CI |
-|---|---|---:|---|
-| DFGAN | 98 (34 / 64) | 1.000 | 1.000 to 1.000 |
-| Dalle2 | 77 (44 / 33) | 0.999 | 0.995 to 1.000 |
-| Dalle3 | 58 (32 / 26) | 0.998 | 0.992 to 1.000 |
-| FLUX-dev | 53 (32 / 21) | 1.000 | 1.000 to 1.000 |
-| FLUX-schnell | 94 (45 / 49) | 1.000 | 0.998 to 1.000 |
-| Firefly_Image2 | 51 (19 / 32) | 0.964 | 0.892 to 1.000 |
-| Firefly_Image3 | 64 (32 / 32) | 0.985 | 0.966 to 1.000 |
-| Hourglass | 64 (32 / 32) | 1.000 | 1.000 to 1.000 |
-| IdeogramV1 | 64 (32 / 32) | 0.991 | 0.976 to 1.000 |
-| IdeogramV2 | 64 (32 / 32) | 0.988 | 0.972 to 1.000 |
-| LCM_lora_sdxl | 78 (64 / 14) | 0.988 | 0.970 to 1.000 |
-| MidjourneyV5_2 | 66 (34 / 32) | 0.996 | 0.988 to 1.000 |
-| MidjourneyV6_1 | 64 (32 / 32) | 0.984 | 0.961 to 1.000 |
-| kvikontent_midjourney_v6 | 179 (164 / 15) | 1.000 | 1.000 to 1.000 |
+The cohort is 200 images (100 AI, 100 real) from the revised test partition, scored on the whole image.
 
-Not estimable (fewer than 10 images in a class): DeciDiffusionV2 (64/7), GALIP (96/2), Imagen3 (0/32), LCM_lora_sdv15 (64/0), LCM_lora_ssd1b (64/0), kandinsky_2_2 (78/0), stable_cascade (94/2).
+| Transformation | AUC | DeLong 95% CI | Bootstrap 95% CI |
+|---|---:|---|---|
+| original_copy | 0.783 | 0.719 to 0.848 | 0.717 to 0.845 |
+| metadata_stripped | 0.783 | 0.719 to 0.848 | 0.717 to 0.845 |
+| jpeg_q90 | 0.782 | 0.718 to 0.846 | 0.716 to 0.843 |
+| jpeg_q70 | 0.790 | 0.727 to 0.852 | 0.722 to 0.848 |
+| jpeg_q50 | 0.766 | 0.700 to 0.833 | 0.696 to 0.829 |
+| resize_75 | 0.789 | 0.726 to 0.852 | 0.724 to 0.849 |
+| resize_50 | 0.758 | 0.692 to 0.824 | 0.689 to 0.822 |
+| crop_5pct | 0.777 | 0.712 to 0.842 | 0.709 to 0.841 |
+| crop_10pct | 0.792 | 0.730 to 0.854 | 0.728 to 0.850 |
+| format_convert | 0.790 | 0.726 to 0.853 | 0.723 to 0.850 |
+| screenshot_rasterise | 0.796 | 0.735 to 0.858 | 0.733 to 0.854 |
+| brightness_mild | 0.787 | 0.724 to 0.851 | 0.721 to 0.850 |
 
-**Still to add from the model machine:** AUC CIs for the ViT rows of Table 4 (per-image ViT scores are not on this branch), E1 per transformation (Table 8; produced by the E1 paired-test script, which reports the AUC change with a paired bootstrap CI) and E4 (Table 11).
+**E4 rerun (Table 11)**
+
+* Comparison: known-landmark against non-landmark, using the revised controls.
+* AUC 0.971; DeLong 95% CI 0.951 to 0.992; bootstrap 95% CI 0.949 to 0.988.
+
+**Community Forensics, per generator (Figure 8, CF-384 face-aware)**
+
+Only generators with at least 10 images in each class are included.
+
+Where AUC = 1.000 both intervals collapse to a single point. Report that alongside the count of misordered pairs, which is zero.
+
+| Generator | n (AI / real) | AUC | DeLong 95% CI | Bootstrap 95% CI |
+|---|---|---:|---|---|
+| DFGAN | 98 (34 / 64) | 1.000 | 1.000 to 1.000 | 1.000 to 1.000 |
+| Dalle2 | 77 (44 / 33) | 0.999 | 0.995 to 1.000 | 0.994 to 1.000 |
+| Dalle3 | 58 (32 / 26) | 0.998 | 0.992 to 1.000 | 0.989 to 1.000 |
+| FLUX-dev | 53 (32 / 21) | 1.000 | 1.000 to 1.000 | 1.000 to 1.000 |
+| FLUX-schnell | 94 (45 / 49) | 1.000 | 0.998 to 1.000 | 0.997 to 1.000 |
+| Firefly_Image2 | 51 (19 / 32) | 0.964 | 0.892 to 1.000 | 0.877 to 1.000 |
+| Firefly_Image3 | 64 (32 / 32) | 0.985 | 0.966 to 1.000 | 0.960 to 1.000 |
+| Hourglass | 64 (32 / 32) | 1.000 | 1.000 to 1.000 | 1.000 to 1.000 |
+| IdeogramV1 | 64 (32 / 32) | 0.991 | 0.976 to 1.000 | 0.971 to 1.000 |
+| IdeogramV2 | 64 (32 / 32) | 0.988 | 0.972 to 1.000 | 0.969 to 1.000 |
+| LCM_lora_sdxl | 78 (64 / 14) | 0.988 | 0.970 to 1.000 | 0.965 to 1.000 |
+| MidjourneyV5_2 | 66 (34 / 32) | 0.996 | 0.988 to 1.000 | 0.983 to 1.000 |
+| MidjourneyV6_1 | 64 (32 / 32) | 0.984 | 0.961 to 1.000 | 0.953 to 1.000 |
+| kvikontent_midjourney_v6 | 179 (164 / 15) | 1.000 | 1.000 to 1.000 | 1.000 to 1.000 |
+
+Not estimable, because a class has fewer than 10 images: DeciDiffusionV2 (64/7), GALIP (96/2), Imagen3 (0/32), LCM_lora_sdv15 (64/0), LCM_lora_ssd1b (64/0), kandinsky_2_2 (78/0), stable_cascade (94/2).
+
+**Not estimable: the ViT rows of Table 4.**
+
+* Only summary metrics were saved for the base, Stage 1 and Stage 2A ViT. No per-image scores exist, and none were regenerated.
+* The ViT AUCs are therefore reported without CIs and marked as such, in line with the deferral of ViT retraining.
+* For the same reason, CF-384 cannot be compared with the ViT image by image.
+
+## 20. E1 paired tests against baseline (correction 5.2)
+
+Output: `downstream_v1/e1_paired_tests/` (README and `summary.json`).
+
+* **Script:** `e1_paired_tests.py` from the corrections-code workstream, run unchanged from its shared copy. Its own 11 tests pass.
+* **Design:**
+  * each transformation is compared with `original_copy`, paired by image;
+  * score change: Wilcoxon signed-rank test, Holm-adjusted, with the rank-biserial effect size and a bootstrap CI for the median change;
+  * correctness at θ_v = 0.879: exact McNemar test, Holm-adjusted;
+  * AUC change: paired, class-stratified bootstrap CI.
+
+**Findings**
+
+* **Score changes.** JPEG Q50, Q70 and mild brightness shift scores downward systematically:
+  * Holm-adjusted p < 10⁻⁸ in every case;
+  * rank-biserial effect −0.5 to −0.6;
+  * but the median shift is tiny (≤ 0.0004).
+* **Correctness at the threshold.** No transformation changes correctness significantly after Holm adjustment (all McNemar p ≥ 0.42).
+  * JPEG Q50 flips the most: 17 of 200 decisions, all AI to real.
+  * Accuracy falls from 0.740 to 0.695.
+* **AUC.** No change in AUC is distinguishable from zero except format conversion: +0.006 [+0.001, +0.012].
+  * Resize 50%: −0.025 [−0.052, +0.000].
+  * JPEG Q50: −0.017 [−0.046, +0.012].
+* **Comparison with September.** The September E1 used a different cohort (the original test partition, 52 of whose 200 images were repeated) and a different threshold, so it is not a like-for-like comparison.

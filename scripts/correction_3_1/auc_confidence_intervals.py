@@ -65,6 +65,7 @@ def main():
     cohorts = [
         ("Original validation, 1,000 calibration sample (Table 5, historical)", TI / "original_calibration_detailed_scores_sept2026.csv", "effective_prob", {}),
         ("Original test, 3,462 (Table 5, historical)", R / "scores_original_test/detailed_scores.csv", "effective_prob", {}),
+        ("Original test, 3,462, whole-image (Table 4 CF-384 row, historical)", R / "scores_original_test/detailed_scores.csv", "whole_prob", {}),
         ("Revised validation, 2,498, face-aware", R / "visual_threshold_calibration_validation/detailed_scores.csv", "effective_prob", {}),
         ("Revised validation, 2,498, whole-image", R / "visual_threshold_calibration_validation/detailed_scores.csv", "whole_prob", {}),
         ("Revised test, 2,498, face-aware", R / "scores_revised_test/detailed_scores.csv", "effective_prob", {}),
@@ -86,9 +87,25 @@ def main():
             out["cf_per_generator"].append({"cohort": g, "n": int(len(d)), "n_ai": int((d.label == 1).sum()),
                                             "n_real": int((d.label == 0).sum()), "auc": None,
                                             "note": f"fewer than {a.min_per_class} images in a class; AUC CI not reported"})
+    D = Path("results/dataset_integrity/downstream_v1")
+    e1 = D / "e1_visual_robustness/detailed_results.csv"
+    if e1.exists():
+        df = rd(e1)
+        out["e1_per_transformation"] = [
+            summarise(t, d["ground_truth"], d["transformed_ai_prob"], a.n_boot, a.seed,
+                      note="E1 rerun, 200 images from the revised test partition, whole-image score")
+            for t, d in df.groupby("transformation", sort=False)]
+    e4 = D / "e4_landmark_calibration/detailed_results.csv"
+    if e4.exists():
+        df = rd(e4)
+        out["e4_landmark"] = summarise(
+            "E4 known-landmark (positive) vs non-landmark (negative), revised controls",
+            (df["cohort"] == "known_landmark").astype(int), df["mean_cosine"], a.n_boot, a.seed)
     a.output.write_text(json.dumps(out, indent=2))
     for c in out["cohorts"]:
         print(f"{c['cohort']}: AUC {c['auc']:.3f} DeLong [{c['delong_95ci'][0]:.3f}, {c['delong_95ci'][1]:.3f}] boot [{c['bootstrap_95ci'][0]:.3f}, {c['bootstrap_95ci'][1]:.3f}]")
+    for c in out.get("e1_per_transformation", []) + ([out["e4_landmark"]] if "e4_landmark" in out else []):
+        print(f"{c['cohort']}: AUC {c['auc']:.3f} DeLong [{c['delong_95ci'][0]:.3f}, {c['delong_95ci'][1]:.3f}]")
     for c in out["cf_per_generator"]:
         print(c["cohort"], c["n"], c["n_ai"], c["n_real"], None if c["auc"] is None else (round(c["auc"], 3), [round(x, 3) for x in c["delong_95ci"]]))
 

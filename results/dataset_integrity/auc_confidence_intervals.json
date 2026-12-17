@@ -41,6 +41,24 @@
       "score_column": "effective_prob"
     },
     {
+      "cohort": "Original test, 3,462, whole-image (Table 4 CF-384 row, historical)",
+      "n": 3462,
+      "n_ai": 1730,
+      "n_real": 1732,
+      "auc": 0.8217624050514625,
+      "delong_se": 0.006913515429326565,
+      "delong_95ci": [
+        0.8082121638034204,
+        0.8353126462995045
+      ],
+      "bootstrap_95ci": [
+        0.808353297834706,
+        0.8345686015699049
+      ],
+      "file": "results/dataset_integrity/recalibration_v1/scores_original_test/detailed_scores.csv",
+      "score_column": "whole_prob"
+    },
+    {
       "cohort": "Revised validation, 2,498, face-aware",
       "n": 2498,
       "n_ai": 1250,
@@ -430,5 +448,227 @@
       "auc": null,
       "note": "fewer than 10 images in a class; AUC CI not reported"
     }
-  ]
+  ],
+  "e1_per_transformation": [
+    {
+      "cohort": "original_copy",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.7835,
+      "delong_se": 0.032718805021274874,
+      "delong_95ci": [
+        0.7193723205411129,
+        0.8476276794588871
+      ],
+      "bootstrap_95ci": [
+        0.7173725,
+        0.8450000000000001
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    },
+    {
+      "cohort": "metadata_stripped",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.7835,
+      "delong_se": 0.032718805021274874,
+      "delong_95ci": [
+        0.7193723205411129,
+        0.8476276794588871
+      ],
+      "bootstrap_95ci": [
+        0.7173725,
+        0.8450000000000001
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    },
+    {
+      "cohort": "jpeg_q90",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.7823,
+      "delong_se": 0.032735767977099685,
+      "delong_95ci": [
+        0.718139073758625,
+        0.846460926241375
+      ],
+      "bootstrap_95ci": [
+        0.7156925000000001,
+        0.8430025
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    },
+    {
+      "cohort": "jpeg_q70",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.7897,
+      "delong_se": 0.031975972671411085,
+      "delong_95ci": [
+        0.7270282451933971,
+        0.8523717548066028
+      ],
+      "bootstrap_95ci": [
+        0.7221900000000001,
+        0.8482049999999999
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    },
+    {
+      "cohort": "jpeg_q50",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.7662,
+      "delong_se": 0.03390854008814138,
+      "delong_95ci": [
+        0.6997404826589102,
+        0.8326595173410898
+      ],
+      "bootstrap_95ci": [
+        0.69558,
+        0.8293
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    },
+    {
+      "cohort": "resize_75",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.7889,
+      "delong_se": 0.03196108429153975,
+      "delong_95ci": [
+        0.7262574258817333,
+        0.8515425741182668
+      ],
+      "bootstrap_95ci": [
+        0.72368,
+        0.8489074999999999
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    },
+    {
+      "cohort": "resize_50",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.7582,
+      "delong_se": 0.033757231922518574,
+      "delong_95ci": [
+        0.6920370412140978,
+        0.8243629587859022
+      ],
+      "bootstrap_95ci": [
+        0.6887975,
+        0.822305
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    },
+    {
+      "cohort": "crop_5pct",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.777,
+      "delong_se": 0.033273279235914076,
+      "delong_95ci": [
+        0.711785571050064,
+        0.842214428949936
+      ],
+      "bootstrap_95ci": [
+        0.7087,
+        0.84121
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    },
+    {
+      "cohort": "crop_10pct",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.7921,
+      "delong_se": 0.03149750350857552,
+      "delong_95ci": [
+        0.730366027520268,
+        0.853833972479732
+      ],
+      "bootstrap_95ci": [
+        0.7276925,
+        0.8498249999999998
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    },
+    {
+      "cohort": "format_convert",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.7896,
+      "delong_se": 0.032267455537564264,
+      "delong_95ci": [
+        0.7263569492736265,
+        0.8528430507263735
+      ],
+      "bootstrap_95ci": [
+        0.7232925,
+        0.8502125000000001
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    },
+    {
+      "cohort": "screenshot_rasterise",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.7965,
+      "delong_se": 0.0314127780729853,
+      "delong_95ci": [
+        0.7349320863225993,
+        0.8580679136774007
+      ],
+      "bootstrap_95ci": [
+        0.7332975,
+        0.854205
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    },
+    {
+      "cohort": "brightness_mild",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.7873,
+      "delong_se": 0.032465898192635075,
+      "delong_95ci": [
+        0.7236680088166912,
+        0.8509319911833088
+      ],
+      "bootstrap_95ci": [
+        0.7212925,
+        0.8497025
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    }
+  ],
+  "e4_landmark": {
+    "cohort": "E4 known-landmark (positive) vs non-landmark (negative), revised controls",
+    "n": 200,
+    "n_ai": 100,
+    "n_real": 100,
+    "auc": 0.9714,
+    "delong_se": 0.010411764907298305,
+    "delong_95ci": [
+      0.9509933157661974,
+      0.9918066842338027
+    ],
+    "bootstrap_95ci": [
+      0.9492925,
+      0.9882025000000001
+    ]
+  }
 }
