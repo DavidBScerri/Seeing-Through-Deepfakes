@@ -108,12 +108,16 @@ from src.genai_detection.watermark_module import (
 #
 # Under the MSc-canonical VisualInferentialFusion (David, 2026-09-20) this is
 # the validation-selected theta_v (config.VISUAL_DECISION_THRESHOLD). The
-# E7 scenario fusion probabilities (0.72 for I+ scenarios, 0.02 for I-
-# scenarios) are deliberately far from any plausible theta so the scenario
-# semantics are invariant to threshold changes — only the value printed in
-# the summary changes.
+# E7 scenario fusion probabilities (I_POSITIVE_SCORE for I+ scenarios,
+# I_NEGATIVE_SCORE for I- scenarios) must sit on either side of theta so the
+# scenario semantics are invariant to threshold changes. The original I+
+# value 0.72 fell BELOW the correction-3.1 theta_v (0.879), so it was raised
+# to 0.95; run_scenarios() now refuses a threshold outside
+# (I_NEGATIVE_SCORE, I_POSITIVE_SCORE] instead of silently changing branch.
 from src.genai_detection.integration_pipeline import config as _pipeline_config
 DEFAULT_INFERENTIAL_THRESHOLD = _pipeline_config.VISUAL_DECISION_THRESHOLD
+I_POSITIVE_SCORE = 0.95  # was 0.72 before correction 3.1
+I_NEGATIVE_SCORE = 0.02
 
 DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "outputs" / "e7_integration_scenarios"
 
@@ -447,9 +451,9 @@ def _derive_verdict_type(
 
 
 def _s01_inferential_only_ai(workdir: Path) -> ScenarioInputs:
-    """P_I(AI) above 0.16 with everything else absent → AI_SUPPORTED via I+ alone."""
+    """P_I(AI) above theta with everything else absent → AI_SUPPORTED via I+ alone."""
     return ScenarioInputs(
-        fusion=fusion_result(0.72),
+        fusion=fusion_result(I_POSITIVE_SCORE),
         provenance=prov_absent(),
         watermark=wm_not_detected(),
         hash_lookup=hash_no_registry(),
@@ -459,7 +463,7 @@ def _s01_inferential_only_ai(workdir: Path) -> ScenarioInputs:
 def _s02_no_evidence_inconclusive(workdir: Path) -> ScenarioInputs:
     """Nothing anywhere → INCONCLUSIVE."""
     return ScenarioInputs(
-        fusion=fusion_result(0.02),
+        fusion=fusion_result(I_NEGATIVE_SCORE),
         provenance=prov_absent(),
         watermark=wm_not_detected(),
         hash_lookup=hash_no_match(),
@@ -481,7 +485,7 @@ def _s03_mapped_watermark_alone(workdir: Path) -> ScenarioInputs:
     else:
         wm = wm_detected(AI_ORIGIN_PAYLOAD)  # controlled fallback
     return ScenarioInputs(
-        fusion=fusion_result(0.02),
+        fusion=fusion_result(I_NEGATIVE_SCORE),
         provenance=prov_absent(),
         watermark=wm,
         hash_lookup=hash_no_match(),
@@ -502,7 +506,7 @@ def _s04_unmapped_watermark_alone(workdir: Path) -> ScenarioInputs:
     else:
         wm = wm_detected(GENERIC_PAYLOAD)
     return ScenarioInputs(
-        fusion=fusion_result(0.02),
+        fusion=fusion_result(I_NEGATIVE_SCORE),
         provenance=prov_absent(),
         watermark=wm,
         hash_lookup=hash_no_match(),
@@ -520,7 +524,7 @@ def _s05_ai_labelled_hash_alone(workdir: Path) -> ScenarioInputs:
     digest = sha256_bytes(src.read_bytes())
     hl = _make_real_hash_registry(workdir, digest, OriginLabel.AI_GENERATED)
     return ScenarioInputs(
-        fusion=fusion_result(0.02),
+        fusion=fusion_result(I_NEGATIVE_SCORE),
         provenance=prov_absent(),
         watermark=wm_not_detected(),
         hash_lookup=hl,
@@ -536,7 +540,7 @@ def _s06_camera_labelled_hash_alone(workdir: Path) -> ScenarioInputs:
     digest = sha256_bytes(src.read_bytes())
     hl = _make_real_hash_registry(workdir, digest, OriginLabel.CAMERA_OR_HUMAN)
     return ScenarioInputs(
-        fusion=fusion_result(0.02),
+        fusion=fusion_result(I_NEGATIVE_SCORE),
         provenance=prov_absent(),
         watermark=wm_not_detected(),
         hash_lookup=hl,
@@ -551,7 +555,7 @@ def _s07_untrusted_signer_c2pa(workdir: Path) -> ScenarioInputs:
     E7 deliberately does NOT stage.
     """
     return ScenarioInputs(
-        fusion=fusion_result(0.02),
+        fusion=fusion_result(I_NEGATIVE_SCORE),
         provenance=prov_untrusted_ai(),
         watermark=wm_not_detected(),
         hash_lookup=hash_no_match(),
@@ -591,7 +595,7 @@ def _s09_contradictory_evidence(workdir: Path) -> ScenarioInputs:
         digest = sha256_bytes(src.read_bytes())
     hl = _make_real_hash_registry(workdir, digest, OriginLabel.CAMERA_OR_HUMAN)
     return ScenarioInputs(
-        fusion=fusion_result(0.72),
+        fusion=fusion_result(I_POSITIVE_SCORE),
         provenance=prov_absent(),
         watermark=wm,
         hash_lookup=hl,
@@ -601,7 +605,7 @@ def _s09_contradictory_evidence(workdir: Path) -> ScenarioInputs:
 def _s10_ai_supported_face(workdir: Path) -> ScenarioInputs:
     """AI-supported inferential AND a detected face indicator → deepfake verdict."""
     return ScenarioInputs(
-        fusion=fusion_result(0.72),
+        fusion=fusion_result(I_POSITIVE_SCORE),
         provenance=prov_absent(),
         watermark=wm_not_detected(),
         hash_lookup=hash_no_match(),
@@ -612,7 +616,7 @@ def _s10_ai_supported_face(workdir: Path) -> ScenarioInputs:
 def _s11_ai_supported_place(workdir: Path) -> ScenarioInputs:
     """AI-supported inferential AND a detected place indicator → deepfake verdict."""
     return ScenarioInputs(
-        fusion=fusion_result(0.72),
+        fusion=fusion_result(I_POSITIVE_SCORE),
         provenance=prov_absent(),
         watermark=wm_not_detected(),
         hash_lookup=hash_no_match(),
@@ -628,7 +632,7 @@ def _s12_conflict_with_face(workdir: Path) -> ScenarioInputs:
     digest = sha256_bytes(src.read_bytes())
     hl = _make_real_hash_registry(workdir, digest, OriginLabel.CAMERA_OR_HUMAN)
     return ScenarioInputs(
-        fusion=fusion_result(0.72),
+        fusion=fusion_result(I_POSITIVE_SCORE),
         provenance=prov_absent(),
         watermark=wm_not_detected(),
         hash_lookup=hl,
@@ -743,6 +747,12 @@ def run_scenarios(
     workroot: Path | None = None,
 ) -> list[ScenarioRecord]:
     """Execute every scenario and return per-scenario records."""
+    if not (I_NEGATIVE_SCORE < inferential_threshold <= I_POSITIVE_SCORE):
+        raise ValueError(
+            f"inferential_threshold {inferential_threshold} must lie in "
+            f"({I_NEGATIVE_SCORE}, {I_POSITIVE_SCORE}] for the E7 fixtures to "
+            "exercise their intended I+/I- branches."
+        )
     records: list[ScenarioRecord] = []
 
     with tempfile.TemporaryDirectory(prefix="e7_", dir=str(workroot) if workroot else None) as td:
@@ -787,7 +797,11 @@ def run_scenarios(
 # ---------------------------------------------------------------------------
 
 
-def write_summary(records: list[ScenarioRecord], out_dir: Path) -> dict[str, Any]:
+def write_summary(
+    records: list[ScenarioRecord],
+    out_dir: Path,
+    inferential_threshold: float = DEFAULT_INFERENTIAL_THRESHOLD,
+) -> dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
     passed = sum(1 for r in records if r.passed)
     summary = {
@@ -795,7 +809,9 @@ def write_summary(records: list[ScenarioRecord], out_dir: Path) -> dict[str, Any
             "scenario_count": len(records),
             "passed": passed,
             "failed": len(records) - passed,
-            "inferential_threshold": DEFAULT_INFERENTIAL_THRESHOLD,
+            "inferential_threshold": inferential_threshold,
+            "i_positive_score": I_POSITIVE_SCORE,
+            "i_negative_score": I_NEGATIVE_SCORE,
             "ai_origin_payload": AI_ORIGIN_PAYLOAD,
             "generic_payload": GENERIC_PAYLOAD,
         },
@@ -920,11 +936,13 @@ def _main() -> int:
                         help="Where to write summary.json / detailed.csv / README.md")
     parser.add_argument("--fail-on-mismatch", action="store_true",
                         help="Exit non-zero if any scenario failed")
+    parser.add_argument("--theta-v", type=float, default=DEFAULT_INFERENTIAL_THRESHOLD,
+                        help="Level-1 threshold passed to Level 2 (default: config.VISUAL_DECISION_THRESHOLD)")
     args = parser.parse_args()
 
     out_dir = Path(args.out_dir)
-    records = run_scenarios()
-    summary = write_summary(records, out_dir)
+    records = run_scenarios(inferential_threshold=args.theta_v)
+    summary = write_summary(records, out_dir, inferential_threshold=args.theta_v)
 
     passed = summary["run"]["passed"]
     total = summary["run"]["scenario_count"]

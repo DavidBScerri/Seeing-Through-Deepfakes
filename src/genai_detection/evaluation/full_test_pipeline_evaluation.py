@@ -522,7 +522,7 @@ def main(argv: list[str] | None = None) -> int:
     (args.output_dir / "README.md").write_text(
         "# Full deployed-pipeline evaluation on combined_dataset/test\n\n"
         "Descriptive end-to-end analysis of the frozen face-aware Level-1 "
-        "rule at `theta_v = 0.03173401206731796` together with Level-2 "
+        f"rule at `theta_v = {args.theta_v!r}` together with Level-2 "
         "evidence integration and the conditional Level-3 deepfake stage, "
         "on the entire held-out `combined_dataset/test` partition.\n\n"
         "This is NOT an external validation. Every image in this cohort "

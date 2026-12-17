@@ -1,0 +1,104 @@
+[
+  {
+    "cohort": "original calibration sample (Sept 2026)",
+    "file": "results/dataset_integrity/threshold_investigation/inputs/original_calibration_detailed_scores_sept2026.csv",
+    "n": 1000,
+    "score_column": "effective_prob",
+    "theta_used_in_run": 0.03173401206731796,
+    "by_threshold": [
+      {
+        "theta": 0.03173401206731796,
+        "rows_changed_by_fix": 1
+      },
+      {
+        "theta": 0.8790642619132996,
+        "rows_changed_by_fix": 0
+      }
+    ]
+  },
+  {
+    "cohort": "original test (Table 5)",
+    "file": "results/dataset_integrity/recalibration_v1/scores_original_test/detailed_scores.csv",
+    "n": 3462,
+    "score_column": "effective_prob",
+    "theta_used_in_run": 0.03173401206731796,
+    "by_threshold": [
+      {
+        "theta": 0.03173401206731796,
+        "rows_changed_by_fix": 0
+      },
+      {
+        "theta": 0.8790642619132996,
+        "rows_changed_by_fix": 0
+      }
+    ]
+  },
+  {
+    "cohort": "revised validation",
+    "file": "results/dataset_integrity/recalibration_v1/visual_threshold_calibration_validation/detailed_scores.csv",
+    "n": 2498,
+    "score_column": "effective_prob",
+    "theta_used_in_run": 0.8790642619132996,
+    "by_threshold": [
+      {
+        "theta": 0.03173401206731796,
+        "rows_changed_by_fix": 1
+      },
+      {
+        "theta": 0.8790642619132996,
+        "rows_changed_by_fix": 0
+      }
+    ]
+  },
+  {
+    "cohort": "revised test",
+    "file": "results/dataset_integrity/recalibration_v1/scores_revised_test/detailed_scores.csv",
+    "n": 2498,
+    "score_column": "effective_prob",
+    "theta_used_in_run": 0.8790642619132996,
+    "by_threshold": [
+      {
+        "theta": 0.03173401206731796,
+        "rows_changed_by_fix": 0
+      },
+      {
+        "theta": 0.8790642619132996,
+        "rows_changed_by_fix": 0
+      }
+    ]
+  },
+  {
+    "cohort": "CF cohort, current run",
+    "file": "results/dataset_integrity/recalibration_v1/cf_eval_frozen/per_image_results.csv",
+    "n": 1577,
+    "score_column": "p_v_effective",
+    "theta_used_in_run": 0.8790642619132996,
+    "by_threshold": [
+      {
+        "theta": 0.03173401206731796,
+        "rows_changed_by_fix": 0
+      },
+      {
+        "theta": 0.8790642619132996,
+        "rows_changed_by_fix": 0
+      }
+    ]
+  },
+  {
+    "cohort": "revised test, full pipeline",
+    "file": "results/dataset_integrity/recalibration_v1/full_test_pipeline_evaluation/per_image_results.csv",
+    "n": 2498,
+    "score_column": "p_v_effective",
+    "theta_used_in_run": 0.8790642619132996,
+    "by_threshold": [
+      {
+        "theta": 0.03173401206731796,
+        "rows_changed_by_fix": 0
+      },
+      {
+        "theta": 0.8790642619132996,
+        "rows_changed_by_fix": 0
+      }
+    ]
+  }
+]

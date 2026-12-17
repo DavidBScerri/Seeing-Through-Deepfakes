@@ -1,0 +1,283 @@
+{
+  "backbone_id": "OwensLab/commfor-model-384",
+  "cohort": "CommunityForensics-Eval (previously consulted, author-held-out; 21 generators at max_shard_mib >= 512)",
+  "n_scored": 1577,
+  "n_shards": 44,
+  "overlap_disclosure": "CommFor-384 was trained on the Community Forensics *train* split by Owens et al.; CF-Eval is their held-out evaluation split, curated by the same authors to be disjoint from the train split. This project has NOT independently verified image-identity disjointness; the training manifest is not distributed with the model. Interpret as cross-corpus generalisation against the vendor's held-out cohort, not against an independently-verified external cohort.",
+  "per_generator": {
+    "DFGAN": {
+      "accuracy": 1.0,
+      "ap": 1.0,
+      "auc": 1.0,
+      "balanced": true,
+      "n": 98,
+      "n_ai": 34,
+      "n_real": 64
+    },
+    "Dalle2": {
+      "accuracy": 0.8181818181818182,
+      "ap": 0.9989784205693295,
+      "auc": 0.9986225895316805,
+      "balanced": true,
+      "n": 77,
+      "n_ai": 44,
+      "n_real": 33
+    },
+    "Dalle3": {
+      "accuracy": 0.9310344827586207,
+      "ap": 0.9981617647058824,
+      "auc": 0.9975961538461539,
+      "balanced": true,
+      "n": 58,
+      "n_ai": 32,
+      "n_real": 26
+    },
+    "DeciDiffusionV2": {
+      "accuracy": 1.0,
+      "ap": 1.0,
+      "auc": 1.0,
+      "balanced": false,
+      "n": 71,
+      "n_ai": 64,
+      "n_real": 7
+    },
+    "FLUX-dev": {
+      "accuracy": 0.9056603773584906,
+      "ap": 1.0,
+      "auc": 1.0,
+      "balanced": false,
+      "n": 53,
+      "n_ai": 32,
+      "n_real": 21
+    },
+    "FLUX-schnell": {
+      "accuracy": 0.9893617021276596,
+      "ap": 0.9995169082125603,
+      "auc": 0.999546485260771,
+      "balanced": true,
+      "n": 94,
+      "n_ai": 45,
+      "n_real": 49
+    },
+    "Firefly_Image2": {
+      "accuracy": 0.803921568627451,
+      "ap": 0.9717586649550705,
+      "auc": 0.9638157894736842,
+      "balanced": false,
+      "n": 51,
+      "n_ai": 19,
+      "n_real": 32
+    },
+    "Firefly_Image3": {
+      "accuracy": 0.671875,
+      "ap": 0.9861714912880449,
+      "auc": 0.9853515625,
+      "balanced": true,
+      "n": 64,
+      "n_ai": 32,
+      "n_real": 32
+    },
+    "GALIP": {
+      "accuracy": 0.9285714285714286,
+      "ap": 1.0,
+      "auc": 1.0,
+      "balanced": false,
+      "n": 98,
+      "n_ai": 96,
+      "n_real": 2
+    },
+    "Hourglass": {
+      "accuracy": 0.921875,
+      "ap": 1.0,
+      "auc": 1.0,
+      "balanced": true,
+      "n": 64,
+      "n_ai": 32,
+      "n_real": 32
+    },
+    "IdeogramV1": {
+      "accuracy": 0.9375,
+      "ap": 0.9924970862470862,
+      "auc": 0.9912109375,
+      "balanced": true,
+      "n": 64,
+      "n_ai": 32,
+      "n_real": 32
+    },
+    "IdeogramV2": {
+      "accuracy": 0.703125,
+      "ap": 0.9891370983282748,
+      "auc": 0.98828125,
+      "balanced": true,
+      "n": 64,
+      "n_ai": 32,
+      "n_real": 32
+    },
+    "Imagen3": {
+      "accuracy": 1.0,
+      "ap": null,
+      "auc": null,
+      "balanced": false,
+      "n": 32,
+      "n_ai": 0,
+      "n_real": 32
+    },
+    "LCM_lora_sdv15": {
+      "accuracy": 0.984375,
+      "ap": null,
+      "auc": null,
+      "balanced": false,
+      "n": 64,
+      "n_ai": 64,
+      "n_real": 0
+    },
+    "LCM_lora_sdxl": {
+      "accuracy": 0.9615384615384616,
+      "ap": 0.9974466365522929,
+      "auc": 0.9877232142857142,
+      "balanced": false,
+      "n": 78,
+      "n_ai": 64,
+      "n_real": 14
+    },
+    "LCM_lora_ssd1b": {
+      "accuracy": 1.0,
+      "ap": null,
+      "auc": null,
+      "balanced": false,
+      "n": 64,
+      "n_ai": 64,
+      "n_real": 0
+    },
+    "MidjourneyV5_2": {
+      "accuracy": 0.9242424242424242,
+      "ap": 0.9964842287182253,
+      "auc": 0.9963235294117647,
+      "balanced": true,
+      "n": 66,
+      "n_ai": 34,
+      "n_real": 32
+    },
+    "MidjourneyV6_1": {
+      "accuracy": 0.6875,
+      "ap": 0.9869845571698568,
+      "auc": 0.984375,
+      "balanced": true,
+      "n": 64,
+      "n_ai": 32,
+      "n_real": 32
+    },
+    "kandinsky_2_2": {
+      "accuracy": 0.9230769230769231,
+      "ap": null,
+      "auc": null,
+      "balanced": false,
+      "n": 78,
+      "n_ai": 78,
+      "n_real": 0
+    },
+    "kvikontent_midjourney_v6": {
+      "accuracy": 1.0,
+      "ap": 1.0,
+      "auc": 1.0,
+      "balanced": false,
+      "n": 179,
+      "n_ai": 164,
+      "n_real": 15
+    },
+    "stable_cascade": {
+      "accuracy": 0.9895833333333334,
+      "ap": 0.9998880179171332,
+      "auc": 0.9946808510638299,
+      "balanced": false,
+      "n": 96,
+      "n_ai": 94,
+      "n_real": 2
+    }
+  },
+  "per_generator_summary": {
+    "mAP": 0.9951191102743386,
+    "mAP_balanced": 0.994793155523926,
+    "mAcc": 0.9086391676103149,
+    "mAcc_balanced": 0.8584695427310522,
+    "n_generators": 21,
+    "n_generators_balanced": 10,
+    "n_generators_scored": 17
+  },
+  "policy": {
+    "identical_to": "run_07 backbone-selection policy",
+    "max_images_per_shard": 64,
+    "max_shard_bytes": 536870912,
+    "min_per_class": 24
+  },
+  "pooled": {
+    "accuracy": 0.9201014584654407,
+    "confusion_matrix": {
+      "fn": 125,
+      "fp": 1,
+      "tn": 488,
+      "tp": 963
+    },
+    "f1": 0.9385964912280702,
+    "fpr": 0.002044989775051125,
+    "n": 1577,
+    "precision": 0.9989626556016598,
+    "recall": 0.8851102941176471,
+    "roc_auc": 0.9938744286057982,
+    "specificity": 0.9979550102249489,
+    "threshold": 0.8790642619132996,
+    "tpr": 0.8851102941176471
+  },
+  "run_date": "2026-12-17 15:36:51",
+  "scoring_rule": "face-aware effective P(AI): max(whole, face_crop) at YuNet >= 0.75, FACE_PADDING = 0.30",
+  "selected_shard_bytes": 4373168833,
+  "shard_ids": [
+    5,
+    12,
+    19,
+    21,
+    23,
+    30,
+    46,
+    60,
+    62,
+    74,
+    82,
+    91,
+    92,
+    120,
+    124,
+    135,
+    142,
+    148,
+    154,
+    188,
+    191,
+    193,
+    207,
+    216,
+    217,
+    218,
+    226,
+    232,
+    238,
+    244,
+    246,
+    253,
+    301,
+    311,
+    316,
+    332,
+    340,
+    344,
+    352,
+    357,
+    360,
+    371,
+    386,
+    407
+  ],
+  "skipped_generators": [],
+  "theta_v": 0.8790642619132996,
+  "wall_seconds": 105.0
+}

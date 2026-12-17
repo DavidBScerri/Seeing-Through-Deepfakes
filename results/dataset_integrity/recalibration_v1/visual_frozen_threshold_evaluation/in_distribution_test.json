@@ -1,0 +1,28 @@
+{
+  "backbone_id": "OwensLab/commfor-model-384",
+  "cohort": "combined_dataset/test",
+  "metrics": {
+    "accuracy": 0.6969575660528423,
+    "confusion_matrix": {
+      "fn": 631,
+      "fp": 126,
+      "tn": 1122,
+      "tp": 619
+    },
+    "f1": 0.6205513784461153,
+    "fpr": 0.10096153846153846,
+    "n": 2498,
+    "precision": 0.8308724832214766,
+    "recall": 0.4952,
+    "roc_auc": 0.7739320512820513,
+    "specificity": 0.8990384615384616,
+    "threshold": 0.8790642619132996,
+    "tpr": 0.4952
+  },
+  "n": 2498,
+  "n_ai": 1250,
+  "n_real": 1248,
+  "scoring_rule": "face-aware effective P(AI): max(whole, face_crop) at YuNet >= 0.75",
+  "scoring_seconds": 242.76124708399948,
+  "theta_v": 0.8790642619132996
+}

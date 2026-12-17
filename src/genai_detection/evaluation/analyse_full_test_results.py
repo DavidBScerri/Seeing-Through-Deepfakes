@@ -60,7 +60,21 @@ def _rate_row(name: str, k: int, n: int) -> dict:
     }
 
 
-def analyse(csv_path: Path, out_dir: Path) -> dict:
+def _theta_v_for(csv_path: Path) -> float:
+    """theta_v the per-image CSV was produced with: read from the sibling
+    summary_results.json when present, else the current config value."""
+    summary = csv_path.parent / "summary_results.json"
+    if summary.exists():
+        value = json.loads(summary.read_text(encoding="utf-8")).get("theta_v")
+        if value is not None:
+            return float(value)
+    from src.genai_detection.integration_pipeline import config as _cfg
+    return float(_cfg.VISUAL_DECISION_THRESHOLD)
+
+
+def analyse(csv_path: Path, out_dir: Path, theta_v: float | None = None) -> dict:
+    if theta_v is None:
+        theta_v = _theta_v_for(csv_path)
     df = pd.read_csv(csv_path)
     n_total = len(df)
     real = df[df["label"] == 0]
@@ -190,7 +204,7 @@ def analyse(csv_path: Path, out_dir: Path) -> dict:
         "Wilson 95% CIs quoted on every binomial proportion.\n"
     )
     lines.append(f"* n = {n_total}  (real = {r_n}, AI = {a_n})\n")
-    lines.append(f"* θ_v = 0.03173401206731796 (frozen; validation-selected)\n")
+    lines.append(f"* θ_v = {theta_v!r} (frozen; validation-selected)\n")
     lines.append(
         f"* Verdict confusion (positive = ai_generated ∨ deepfake): "
         f"TP {tp}, FP {fp}, TN {tn}, FN {fn}.\n"
@@ -315,8 +329,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument("--csv", type=Path, default=DEFAULT_CSV)
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    ap.add_argument("--theta-v", type=float, default=None,
+                    help="theta_v used to produce --csv (default: its summary_results.json, else config).")
     args = ap.parse_args(argv)
-    summary = analyse(args.csv, args.out)
+    summary = analyse(args.csv, args.out, args.theta_v)
     print(json.dumps({
         "n_total": summary["n_total"],
         "confusion": summary["verdict_metrics_positive_class_ai_or_deepfake"]["confusion_matrix"],

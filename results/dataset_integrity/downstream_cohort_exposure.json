@@ -1,0 +1,18 @@
+{
+  "E1_200": {
+    "n": 200,
+    "unique": 197,
+    "repeated_24plus_rows": 52,
+    "rows_also_in_train": 52,
+    "rows_also_in_original_calibration_sample": 27,
+    "rows_also_in_train_or_validation": 52
+  },
+  "E4_non_landmark_100": {
+    "n": 100,
+    "unique": 98,
+    "repeated_24plus_rows": 24,
+    "rows_also_in_train": 24,
+    "rows_also_in_original_calibration_sample": 10,
+    "rows_also_in_train_or_validation": 24
+  }
+}

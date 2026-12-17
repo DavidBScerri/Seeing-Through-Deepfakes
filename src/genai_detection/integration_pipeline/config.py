@@ -22,7 +22,8 @@ problems with the placement-report ``WeightedAverageFusion`` strategy:
    evaluation data influenced threshold selection.
 
 The corrected canonical threshold ``theta_v`` (VISUAL_DECISION_THRESHOLD) is
-selected on the **validation** split of ``combined_dataset`` only, by
+selected on the **validation** split only (since correction 3.1, the
+hash-disjoint revised validation partition ``combined_dataset_dedup_v1``), by
 maximising Youden's J on the deployed effective score
 ``max(P_v(whole), P_v(face_crop))`` — see
 ``outputs/visual_threshold_calibration_validation/summary_results.json`` for
@@ -74,7 +75,15 @@ FUSION_STRATEGY = "visual_inferential"  # "visual_inferential" | "weighted_avera
 # then updated by hand to the same value at documented precision (do NOT
 # round to make downstream results look better — record both raw and
 # deployed values in the summary).
-VISUAL_DECISION_THRESHOLD = 0.03173401206731796  # validation-selected θ_v (David, 2026-09-20; see outputs/visual_threshold_calibration_validation/summary_results.json — n=1000 balanced stratified sample from combined_dataset/validation, seed 42; Youden's J 0.502, tie-break higher threshold; TPR 0.712, FPR 0.21, F1 0.741, acc 0.751 on validation)
+VISUAL_DECISION_THRESHOLD = 0.8790642619132996  # validation-selected θ_v, correction 3.1 (frozen by David, 2026-12-17). Selected on the FULL hash-disjoint revised validation partition (data/visual/combined_dataset_dedup_v1/validation, n=2498, 1248 real / 1250 AI; results/dataset_integrity/revised_split_v1/) by the same rule: argmax Youden's J on max(whole, face), higher threshold on tie. Validation: J 0.409, TPR 0.501, FPR 0.091, AUC 0.760. See results/dataset_integrity/recalibration_v1/visual_threshold_calibration_validation/summary_results.json and results/dataset_integrity/CORRECTION_3_1_REPORT.md.
+
+# Historical θ_v (David, 2026-09-20), kept so the dissertation's original
+# runs can be reproduced exactly (pass it explicitly, e.g. --theta-v /
+# --threshold). It was selected on a 1,000-image sample of the ORIGINAL
+# validation split, ~32% of which were images stored 24-25 times in the
+# corpus with byte-identical copies in train and test (correction 3.1).
+# Superseded; do not use for new results.
+HISTORICAL_VISUAL_DECISION_THRESHOLD_SEPT2026 = 0.03173401206731796  # n=1000 balanced sample, original validation, seed 42; J 0.502, TPR 0.712, FPR 0.21
 
 # --- Weighted-average fusion (HISTORICAL / SUPERSEDED) -------------------
 # These constants are used ONLY by the reproduction code paths that still

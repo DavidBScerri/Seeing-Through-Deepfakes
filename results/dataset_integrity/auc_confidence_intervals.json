@@ -1,0 +1,674 @@
+{
+  "method": {
+    "delong": "DeLong 1988, fast midrank (Sun & Xu 2014)",
+    "bootstrap": "label-stratified percentile, 2000 resamples, seed 42"
+  },
+  "cohorts": [
+    {
+      "cohort": "Original validation, 1,000 calibration sample (Table 5, historical)",
+      "n": 1000,
+      "n_ai": 500,
+      "n_real": 500,
+      "auc": 0.82952,
+      "delong_se": 0.01252843268933918,
+      "delong_95ci": [
+        0.804964723146161,
+        0.8540752768538391
+      ],
+      "bootstrap_95ci": [
+        0.8051876,
+        0.8542460999999999
+      ],
+      "file": "results/dataset_integrity/threshold_investigation/inputs/original_calibration_detailed_scores_sept2026.csv",
+      "score_column": "effective_prob"
+    },
+    {
+      "cohort": "Original test, 3,462 (Table 5, historical)",
+      "n": 3462,
+      "n_ai": 1730,
+      "n_real": 1732,
+      "auc": 0.8193856879680679,
+      "delong_se": 0.006928712958703071,
+      "delong_95ci": [
+        0.8058056601097939,
+        0.8329657158263418
+      ],
+      "bootstrap_95ci": [
+        0.8059426771148993,
+        0.8325167995501207
+      ],
+      "file": "results/dataset_integrity/recalibration_v1/scores_original_test/detailed_scores.csv",
+      "score_column": "effective_prob"
+    },
+    {
+      "cohort": "Original test, 3,462, whole-image (Table 4 CF-384 row, historical)",
+      "n": 3462,
+      "n_ai": 1730,
+      "n_real": 1732,
+      "auc": 0.8217624050514625,
+      "delong_se": 0.006913515429326565,
+      "delong_95ci": [
+        0.8082121638034204,
+        0.8353126462995045
+      ],
+      "bootstrap_95ci": [
+        0.808353297834706,
+        0.8345686015699049
+      ],
+      "file": "results/dataset_integrity/recalibration_v1/scores_original_test/detailed_scores.csv",
+      "score_column": "whole_prob"
+    },
+    {
+      "cohort": "Revised validation, 2,498, face-aware",
+      "n": 2498,
+      "n_ai": 1250,
+      "n_real": 1248,
+      "auc": 0.7597858974358974,
+      "delong_se": 0.009494372926578428,
+      "delong_95ci": [
+        0.7411772684440115,
+        0.7783945264277833
+      ],
+      "bootstrap_95ci": [
+        0.7411719551282052,
+        0.7786318990384615
+      ],
+      "file": "results/dataset_integrity/recalibration_v1/visual_threshold_calibration_validation/detailed_scores.csv",
+      "score_column": "effective_prob"
+    },
+    {
+      "cohort": "Revised validation, 2,498, whole-image",
+      "n": 2498,
+      "n_ai": 1250,
+      "n_real": 1248,
+      "auc": 0.7625682692307693,
+      "delong_se": 0.009466990837359648,
+      "delong_95ci": [
+        0.7440133081475737,
+        0.7811232303139648
+      ],
+      "bootstrap_95ci": [
+        0.7443754326923077,
+        0.7819509615384614
+      ],
+      "file": "results/dataset_integrity/recalibration_v1/visual_threshold_calibration_validation/detailed_scores.csv",
+      "score_column": "whole_prob"
+    },
+    {
+      "cohort": "Revised test, 2,498, face-aware",
+      "n": 2498,
+      "n_ai": 1250,
+      "n_real": 1248,
+      "auc": 0.7739320512820513,
+      "delong_se": 0.009184430822175123,
+      "delong_95ci": [
+        0.7559308976520885,
+        0.7919332049120141
+      ],
+      "bootstrap_95ci": [
+        0.7557429647435897,
+        0.7910121314102564
+      ],
+      "file": "results/dataset_integrity/recalibration_v1/scores_revised_test/detailed_scores.csv",
+      "score_column": "effective_prob"
+    },
+    {
+      "cohort": "Revised test, 2,498, whole-image",
+      "n": 2498,
+      "n_ai": 1250,
+      "n_real": 1248,
+      "auc": 0.7755089743589744,
+      "delong_se": 0.009189661209656546,
+      "delong_95ci": [
+        0.7574975693579228,
+        0.793520379360026
+      ],
+      "bootstrap_95ci": [
+        0.7578033173076923,
+        0.7929170753205129
+      ],
+      "file": "results/dataset_integrity/recalibration_v1/scores_revised_test/detailed_scores.csv",
+      "score_column": "whole_prob"
+    },
+    {
+      "cohort": "Community Forensics cohort, 1,577, face-aware (Table 4 / Fig. 8 pooled)",
+      "n": 1577,
+      "n_ai": 1088,
+      "n_real": 489,
+      "auc": 0.9938753683988933,
+      "delong_se": 0.0012753089640347903,
+      "delong_95ci": [
+        0.991375808760224,
+        0.9963749280375627
+      ],
+      "bootstrap_95ci": [
+        0.9913075952198365,
+        0.9962287277832913
+      ],
+      "file": "results/dataset_integrity/recalibration_v1/cf_eval_frozen/per_image_results.csv",
+      "score_column": "p_v_effective"
+    },
+    {
+      "cohort": "Community Forensics cohort, 1,577, whole-image",
+      "n": 1577,
+      "n_ai": 1088,
+      "n_real": 489,
+      "auc": 0.993879127571274,
+      "delong_se": 0.0012380592054141563,
+      "delong_95ci": [
+        0.9914525761179339,
+        0.996305679024614
+      ],
+      "bootstrap_95ci": [
+        0.9913491810642969,
+        0.9961938379646337
+      ],
+      "file": "results/dataset_integrity/recalibration_v1/cf_eval_frozen/per_image_results.csv",
+      "score_column": "p_v_whole"
+    }
+  ],
+  "cf_per_generator": [
+    {
+      "cohort": "DFGAN",
+      "n": 98,
+      "n_ai": 34,
+      "n_real": 64,
+      "auc": 1.0,
+      "delong_se": 0.0,
+      "delong_95ci": [
+        1.0,
+        1.0
+      ],
+      "bootstrap_95ci": [
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "cohort": "Dalle2",
+      "n": 77,
+      "n_ai": 44,
+      "n_real": 33,
+      "auc": 0.9986225895316805,
+      "delong_se": 0.0016804250174391683,
+      "delong_95ci": [
+        0.9953290170187796,
+        1.0
+      ],
+      "bootstrap_95ci": [
+        0.993801652892562,
+        1.0
+      ]
+    },
+    {
+      "cohort": "Dalle3",
+      "n": 58,
+      "n_ai": 32,
+      "n_real": 26,
+      "auc": 0.9975961538461539,
+      "delong_se": 0.0029244050626433737,
+      "delong_95ci": [
+        0.9918644252471662,
+        1.0
+      ],
+      "bootstrap_95ci": [
+        0.9891826923076923,
+        1.0
+      ]
+    },
+    {
+      "cohort": "DeciDiffusionV2",
+      "n": 71,
+      "n_ai": 64,
+      "n_real": 7,
+      "auc": null,
+      "note": "fewer than 10 images in a class; AUC CI not reported"
+    },
+    {
+      "cohort": "FLUX-dev",
+      "n": 53,
+      "n_ai": 32,
+      "n_real": 21,
+      "auc": 1.0,
+      "delong_se": 0.0,
+      "delong_95ci": [
+        1.0,
+        1.0
+      ],
+      "bootstrap_95ci": [
+        0.9999999999999999,
+        1.0
+      ]
+    },
+    {
+      "cohort": "FLUX-schnell",
+      "n": 94,
+      "n_ai": 45,
+      "n_real": 49,
+      "auc": 0.999546485260771,
+      "delong_se": 0.0006413666949537855,
+      "delong_95ci": [
+        0.998289429637778,
+        1.0
+      ],
+      "bootstrap_95ci": [
+        0.9972789115646259,
+        1.0
+      ]
+    },
+    {
+      "cohort": "Firefly_Image2",
+      "n": 51,
+      "n_ai": 19,
+      "n_real": 32,
+      "auc": 0.9638157894736842,
+      "delong_se": 0.03644852529223798,
+      "delong_95ci": [
+        0.8923779926113005,
+        1.0
+      ],
+      "bootstrap_95ci": [
+        0.8766447368421052,
+        1.0
+      ]
+    },
+    {
+      "cohort": "Firefly_Image3",
+      "n": 64,
+      "n_ai": 32,
+      "n_real": 32,
+      "auc": 0.9853515625,
+      "delong_se": 0.00981903238715044,
+      "delong_95ci": [
+        0.9661066126581528,
+        1.0
+      ],
+      "bootstrap_95ci": [
+        0.9599609375,
+        1.0
+      ]
+    },
+    {
+      "cohort": "GALIP",
+      "n": 98,
+      "n_ai": 96,
+      "n_real": 2,
+      "auc": null,
+      "note": "fewer than 10 images in a class; AUC CI not reported"
+    },
+    {
+      "cohort": "Hourglass",
+      "n": 64,
+      "n_ai": 32,
+      "n_real": 32,
+      "auc": 1.0,
+      "delong_se": 0.0,
+      "delong_95ci": [
+        1.0,
+        1.0
+      ],
+      "bootstrap_95ci": [
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "cohort": "IdeogramV1",
+      "n": 64,
+      "n_ai": 32,
+      "n_real": 32,
+      "auc": 0.9912109375,
+      "delong_se": 0.007745268934692695,
+      "delong_95ci": [
+        0.9760304893374254,
+        1.0
+      ],
+      "bootstrap_95ci": [
+        0.970703125,
+        1.0
+      ]
+    },
+    {
+      "cohort": "IdeogramV2",
+      "n": 64,
+      "n_ai": 32,
+      "n_real": 32,
+      "auc": 0.98828125,
+      "delong_se": 0.008360328838406436,
+      "delong_95ci": [
+        0.9718953065778118,
+        1.0
+      ],
+      "bootstrap_95ci": [
+        0.96875,
+        1.0
+      ]
+    },
+    {
+      "cohort": "Imagen3",
+      "n": 32,
+      "n_ai": 0,
+      "n_real": 32,
+      "auc": null,
+      "note": "fewer than 10 images in a class; AUC CI not reported"
+    },
+    {
+      "cohort": "LCM_lora_sdv15",
+      "n": 64,
+      "n_ai": 64,
+      "n_real": 0,
+      "auc": null,
+      "note": "fewer than 10 images in a class; AUC CI not reported"
+    },
+    {
+      "cohort": "LCM_lora_sdxl",
+      "n": 78,
+      "n_ai": 64,
+      "n_real": 14,
+      "auc": 0.9877232142857143,
+      "delong_se": 0.008898028224471086,
+      "delong_95ci": [
+        0.9702833994323301,
+        1.0
+      ],
+      "bootstrap_95ci": [
+        0.9654017857142857,
+        1.0
+      ]
+    },
+    {
+      "cohort": "LCM_lora_ssd1b",
+      "n": 64,
+      "n_ai": 64,
+      "n_real": 0,
+      "auc": null,
+      "note": "fewer than 10 images in a class; AUC CI not reported"
+    },
+    {
+      "cohort": "MidjourneyV5_2",
+      "n": 66,
+      "n_ai": 34,
+      "n_real": 32,
+      "auc": 0.9963235294117647,
+      "delong_se": 0.004072880216227922,
+      "delong_95ci": [
+        0.9883408308746123,
+        1.0
+      ],
+      "bootstrap_95ci": [
+        0.9834558823529411,
+        1.0
+      ]
+    },
+    {
+      "cohort": "MidjourneyV6_1",
+      "n": 64,
+      "n_ai": 32,
+      "n_real": 32,
+      "auc": 0.984375,
+      "delong_se": 0.01215177767262217,
+      "delong_95ci": [
+        0.9605579534135226,
+        1.0
+      ],
+      "bootstrap_95ci": [
+        0.9531005859375,
+        1.0
+      ]
+    },
+    {
+      "cohort": "kandinsky_2_2",
+      "n": 78,
+      "n_ai": 78,
+      "n_real": 0,
+      "auc": null,
+      "note": "fewer than 10 images in a class; AUC CI not reported"
+    },
+    {
+      "cohort": "kvikontent_midjourney_v6",
+      "n": 179,
+      "n_ai": 164,
+      "n_real": 15,
+      "auc": 1.0,
+      "delong_se": 0.0,
+      "delong_95ci": [
+        1.0,
+        1.0
+      ],
+      "bootstrap_95ci": [
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "cohort": "stable_cascade",
+      "n": 96,
+      "n_ai": 94,
+      "n_real": 2,
+      "auc": null,
+      "note": "fewer than 10 images in a class; AUC CI not reported"
+    }
+  ],
+  "e1_per_transformation": [
+    {
+      "cohort": "original_copy",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.7835,
+      "delong_se": 0.032718805021274874,
+      "delong_95ci": [
+        0.7193723205411129,
+        0.8476276794588871
+      ],
+      "bootstrap_95ci": [
+        0.7173725,
+        0.8450000000000001
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    },
+    {
+      "cohort": "metadata_stripped",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.7835,
+      "delong_se": 0.032718805021274874,
+      "delong_95ci": [
+        0.7193723205411129,
+        0.8476276794588871
+      ],
+      "bootstrap_95ci": [
+        0.7173725,
+        0.8450000000000001
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    },
+    {
+      "cohort": "jpeg_q90",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.7823,
+      "delong_se": 0.032735767977099685,
+      "delong_95ci": [
+        0.718139073758625,
+        0.846460926241375
+      ],
+      "bootstrap_95ci": [
+        0.7156925000000001,
+        0.8430025
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    },
+    {
+      "cohort": "jpeg_q70",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.7897,
+      "delong_se": 0.031975972671411085,
+      "delong_95ci": [
+        0.7270282451933971,
+        0.8523717548066028
+      ],
+      "bootstrap_95ci": [
+        0.7221900000000001,
+        0.8482049999999999
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    },
+    {
+      "cohort": "jpeg_q50",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.7662,
+      "delong_se": 0.03390854008814138,
+      "delong_95ci": [
+        0.6997404826589102,
+        0.8326595173410898
+      ],
+      "bootstrap_95ci": [
+        0.69558,
+        0.8293
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    },
+    {
+      "cohort": "resize_75",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.7889,
+      "delong_se": 0.03196108429153975,
+      "delong_95ci": [
+        0.7262574258817333,
+        0.8515425741182668
+      ],
+      "bootstrap_95ci": [
+        0.72368,
+        0.8489074999999999
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    },
+    {
+      "cohort": "resize_50",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.7582,
+      "delong_se": 0.033757231922518574,
+      "delong_95ci": [
+        0.6920370412140978,
+        0.8243629587859022
+      ],
+      "bootstrap_95ci": [
+        0.6887975,
+        0.822305
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    },
+    {
+      "cohort": "crop_5pct",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.777,
+      "delong_se": 0.033273279235914076,
+      "delong_95ci": [
+        0.711785571050064,
+        0.842214428949936
+      ],
+      "bootstrap_95ci": [
+        0.7087,
+        0.84121
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    },
+    {
+      "cohort": "crop_10pct",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.7921,
+      "delong_se": 0.03149750350857552,
+      "delong_95ci": [
+        0.730366027520268,
+        0.853833972479732
+      ],
+      "bootstrap_95ci": [
+        0.7276925,
+        0.8498249999999998
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    },
+    {
+      "cohort": "format_convert",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.7896,
+      "delong_se": 0.032267455537564264,
+      "delong_95ci": [
+        0.7263569492736265,
+        0.8528430507263735
+      ],
+      "bootstrap_95ci": [
+        0.7232925,
+        0.8502125000000001
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    },
+    {
+      "cohort": "screenshot_rasterise",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.7965,
+      "delong_se": 0.0314127780729853,
+      "delong_95ci": [
+        0.7349320863225993,
+        0.8580679136774007
+      ],
+      "bootstrap_95ci": [
+        0.7332975,
+        0.854205
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    },
+    {
+      "cohort": "brightness_mild",
+      "n": 200,
+      "n_ai": 100,
+      "n_real": 100,
+      "auc": 0.7873,
+      "delong_se": 0.032465898192635075,
+      "delong_95ci": [
+        0.7236680088166912,
+        0.8509319911833088
+      ],
+      "bootstrap_95ci": [
+        0.7212925,
+        0.8497025
+      ],
+      "note": "E1 rerun, 200 images from the revised test partition, whole-image score"
+    }
+  ],
+  "e4_landmark": {
+    "cohort": "E4 known-landmark (positive) vs non-landmark (negative), revised controls",
+    "n": 200,
+    "n_ai": 100,
+    "n_real": 100,
+    "auc": 0.9714,
+    "delong_se": 0.010411764907298305,
+    "delong_95ci": [
+      0.9509933157661974,
+      0.9918066842338027
+    ],
+    "bootstrap_95ci": [
+      0.9492925,
+      0.9882025000000001
+    ]
+  }
+}
