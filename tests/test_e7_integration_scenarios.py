@@ -47,3 +47,12 @@ def test_e7_full_scenarios_pass():
     assert not failed, "E7 scenarios failed: " + ", ".join(
         f"{r.key} ({r.error or 'expected != observed'})" for r in failed
     )
+
+
+def test_e7_refuses_threshold_outside_fixture_scores():
+    """The I+/I- fixture scores must straddle theta; a threshold that would
+    silently flip a scenario's branch is refused (correction 3.1)."""
+    for bad in (0.01, 0.96):
+        with pytest.raises(ValueError):
+            run_scenarios(OFFLINE_SCENARIOS, inferential_threshold=bad)
+    assert all(r.passed for r in run_scenarios(OFFLINE_SCENARIOS, inferential_threshold=0.8790642619132996))

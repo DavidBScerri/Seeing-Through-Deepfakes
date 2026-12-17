@@ -65,5 +65,91 @@
     }
   },
   "n_face_qualified_calibration": 988,
-  "n_face_qualified_test": 963
+  "n_face_qualified_test": 963,
+  "paired_bootstrap": {
+    "calibration": {
+      "n": 2498,
+      "n_boot": 2000,
+      "seed": 42,
+      "difference": "face_aware_max minus whole_image_only",
+      "thresholds": {
+        "face_aware_max": 0.8790642619132996,
+        "whole_image_only": 0.8790642619132996
+      },
+      "auc": {
+        "point": -0.0027823717948716187,
+        "ci95": [
+          -0.006934999999999883,
+          0.0014475320512820583
+        ],
+        "p_two_sided": 0.204
+      },
+      "sensitivity": {
+        "point": 0.0048000000000000265,
+        "ci95": [
+          0.0015999999999999348,
+          0.00880000000000003
+        ],
+        "p_two_sided": 0.004
+      },
+      "specificity": {
+        "point": -0.012820512820512775,
+        "ci95": [
+          -0.019230769230769273,
+          -0.007211538461538436
+        ],
+        "p_two_sided": 0.0
+      },
+      "youden_j": {
+        "point": -0.00802051282051286,
+        "ci95": [
+          -0.015232083333333452,
+          -0.0008128205128206112
+        ],
+        "p_two_sided": 0.02
+      }
+    },
+    "test": {
+      "n": 2498,
+      "n_boot": 2000,
+      "seed": 42,
+      "difference": "face_aware_max minus whole_image_only",
+      "thresholds": {
+        "face_aware_max": 0.8790642619132996,
+        "whole_image_only": 0.8790642619132996
+      },
+      "auc": {
+        "point": -0.0015769230769230314,
+        "ci95": [
+          -0.005771722756410197,
+          0.002972924679487075
+        ],
+        "p_two_sided": 0.493
+      },
+      "sensitivity": {
+        "point": 0.005599999999999994,
+        "ci95": [
+          0.0015999999999999903,
+          0.010399999999999965
+        ],
+        "p_two_sided": 0.001
+      },
+      "specificity": {
+        "point": -0.013621794871794823,
+        "ci95": [
+          -0.02083333333333326,
+          -0.007211538461538436
+        ],
+        "p_two_sided": 0.0
+      },
+      "youden_j": {
+        "point": -0.008021794871794885,
+        "ci95": [
+          -0.016029487179487045,
+          -0.000786762820512928
+        ],
+        "p_two_sided": 0.029
+      }
+    }
+  }
 }

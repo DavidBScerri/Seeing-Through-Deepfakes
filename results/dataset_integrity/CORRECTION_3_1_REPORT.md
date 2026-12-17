@@ -1,5 +1,7 @@
 # Corrections 3.1 and 5.1: dataset integrity and threshold reproducibility
 
+Updated 17 December 2026 with the follow-up checks David asked for (sections 9 and 11 to 15).
+
 Date: 17 December 2026. Branch `claude/project-thread-diwprz`.
 
 None of the original datasets or historical outputs were modified. Every figure
@@ -195,7 +197,10 @@ partition, seed 42.
   (commit `da4fbea`, 17 Dec 2026, 12:01 UTC) before any revised-test image was
   scored.
 * **Selected threshold:** **θ_v = 0.8790642619132996**, chosen on validation
-  only.
+  only. David froze it on 17 Dec 2026, and it is now
+  `config.VISUAL_DECISION_THRESHOLD`. The old value is kept as
+  `HISTORICAL_VISUAL_DECISION_THRESHOLD_SEPT2026` so the original runs can
+  still be reproduced.
 * **Single test evaluation** by the frozen-threshold runner on the revised test
   partition (2,498 images):
 
@@ -231,10 +236,32 @@ to revised test (`threshold_investigation/face_max_ablation.json`). 988 of
 | Face-aware max (current L1) | 0.879 | 0.409 | 0.760 | 619 / 126 / 1,122 / 631 | 0.495 | 0.899 | 0.394 | 0.774 |
 | Whole image only | 0.879 | 0.417 | 0.763 | 612 / 109 / 1,139 / 638 | 0.490 | 0.913 | 0.402 | 0.776 |
 
-* On the deduplicated data the face branch adds no measurable benefit. It adds
-  17 false positives on test for 7 extra true positives.
-* This is a finding for 5.1 to report and justify. It is not a reason to
-  change the L1 formula, which would need David's sign-off.
+**Paired bootstrap of the difference (face-aware minus whole-image).** The
+analysis used 2,000 label-stratified resamples, seed 42. Both variants are
+scored on the same resampled images, and each keeps its frozen threshold
+(both 0.879; nothing is re-selected). The p-value is two-sided, with
+p < 0.001 meaning no resample crossed zero.
+
+| Metric | Validation: difference [95% CI], p | Test: difference [95% CI], p |
+|---|---|---|
+| AUC | −0.0028 [−0.0069, +0.0014], 0.20 | −0.0016 [−0.0058, +0.0030], 0.49 |
+| Sensitivity | +0.0048 [+0.0016, +0.0088], 0.004 | +0.0056 [+0.0016, +0.0104], 0.001 |
+| Specificity | −0.0128 [−0.0192, −0.0072], < 0.001 | −0.0136 [−0.0208, −0.0072], < 0.001 |
+| Youden's J | −0.0080 [−0.0152, −0.0008], 0.02 | −0.0080 [−0.0160, −0.0008], 0.03 |
+
+On the hash-disjoint test partition:
+
+* The AUCs of the two approaches cannot be told apart.
+* The face branch recovers a few more AI images (+0.6 points of sensitivity).
+* It also flags more real images (−1.4 points of specificity).
+* The net effect on J is small and negative (−0.008).
+
+The validation-partition figures are reported for completeness. The shared
+threshold was selected there, so the test column is the one to rely on.
+
+**Decision (David, 17 Dec 2026).** The face-aware architecture is kept for the
+current evaluation, and this ablation is reported transparently in 5.1. The
+L1 formula is unchanged.
 
 ## 10. Exact scripts and commands
 
@@ -244,8 +271,10 @@ to revised test (`threshold_investigation/face_max_ablation.json`). 988 of
 | Original calibration rerun from raw images | `scripts/correction_3_1/check_reproduction.py` | `recalibration_v1/repro_original_calibration_check.json` |
 | Full-precision test scores (no selection) | `scripts/correction_3_1/score_split.py` | `recalibration_v1/scores_*_test/` |
 | Points 1 to 9 | `threshold_investigation/run_investigation.sh` → `dataset_integrity/threshold_reproducibility.py` | `threshold_investigation/` |
-| Face-max ablation | `scripts/correction_3_1/face_max_ablation.py` | `threshold_investigation/face_max_ablation.json` |
-| Tests | `pytest tests/test_dataset_integrity.py tests/test_threshold_reproducibility.py` | 14 pass |
+| Face-max ablation and paired bootstrap | `scripts/correction_3_1/face_max_ablation.py --n-boot 2000 --seed 42` | `threshold_investigation/face_max_ablation.json` |
+| E1 / E4 cohort exposure | `scripts/correction_3_1/downstream_cohort_exposure.py` | `downstream_cohort_exposure.json` |
+| Downstream reruns E1, E4, E6, E7 | `scripts/correction_3_1/run_downstream.sh` | `outputs/correction_3_1_downstream/` (model machine) |
+| Tests | `pytest tests/test_dataset_integrity.py tests/test_threshold_reproducibility.py tests/test_e7_integration_scenarios.py` | 18 pass; the full suite has 281 passing and 3 failing (the 3 fail on `main` too, because torch is not installed in the container) |
 
 **Environment for the model runs:**
 
@@ -257,7 +286,167 @@ to revised test (`threshold_investigation/face_max_ablation.json`). 988 of
 **Analysis environment:** the container, with pandas, NumPy, scikit-learn and
 matplotlib 3.11.2.
 
-## 11. What could not be recovered or replicated exactly
+## 11. What the revised test can and cannot claim (independence wording)
+
+Suggested wording for 3.2, 4.1.1 and 4.6:
+
+> The revised test partition is hash-disjoint from the revised training and
+> validation partitions. No byte-identical image (SHA-256) appears in more
+> than one revised partition, and each image appears once. This removes exact
+> duplication *within the reconstructed split*. It does not establish
+> independence in three respects:
+>
+> 1. **Historical model-selection exposure.**
+>    * 2,004 of the 2,498 revised test images (80%) were in the original
+>      training partition, and 278 were in the original validation partition.
+>    * Any model trained or selected on the original split may have seen these
+>      images: the fine-tuned ViT (trained on original train, best checkpoint
+>      chosen on original validation), and the backbone and threshold choices
+>      made while the original partitions were in use.
+>    * CF-384 was not trained on the combined corpus. However, the original
+>      threshold work and backbone comparison were run with the original
+>      partitions available.
+> 2. **Near-duplicates.** SHA-256 detects only exact byte copies. Re-encoded,
+>    resized or cropped versions of the same picture are not detected, and no
+>    perceptual-hash audit was performed.
+> 3. **Unknown external pre-training.** The full training data of CF-384 and
+>    of the ViT's base model are not available for inspection. Overlap between
+>    their training data and any cohort used here can be neither confirmed nor
+>    excluded. This uncertainty is separate from the verified overlap above,
+>    and is reported as a limitation, not as overlap.
+
+## 12. Where θ_v affects decisions (code trace)
+
+| Location | What θ_v decides | Source of θ_v |
+|---|---|---|
+| `fusion.py` `VisualInferentialFusion.fuse` | Level 1 `is_ai` (I+ flag) on the unrounded face-aware score | `config.VISUAL_DECISION_THRESHOLD` (`app.py` line 587); `--theta-v` in `full_test_pipeline_evaluation` |
+| `evidence_integration.py` `_evaluate_inferential` | Whether the inferential component is AI-positive in Level 2, and so the AI_SUPPORTED / INCONCLUSIVE / CONFLICTING_EVIDENCE status | Passed as `inferential_threshold` (`app.py` line 589; `full_test_pipeline_evaluation`) |
+| `app.py` Level 3 gate | Level 3 runs only on AI_SUPPORTED, so θ_v decides indirectly whether "Potential Deepfake" is reachable from visual evidence alone | Indirect (via Level 2) |
+| `app.py` line 611, `conservative_threshold` strategy (experimental) | Reuses θ_v for I+ | config |
+| E1 `visual_classifier_robustness.py` | Accuracy, F1 and flip rate (AUC and mean delta do not depend on θ_v) | `--threshold`, default config |
+| E6 `bulk_evaluation_runner.py` | Every Level 1, 2 and 3 outcome in Table 12 | config (app path) |
+| E7 `e7_integration_scenarios.py` | Passed to Level 2. **The I+ fixture score 0.72 lay below 0.879**, so 5 of 12 scenarios (s01, s09, s10, s11, s12) would have changed branch. **Fixed:** the I+ fixture is now 0.95, a new `--theta-v` option is added, the summary records the threshold actually used, and the run refuses any θ outside (0.02, 0.95] | config / `--theta-v` |
+| `visual_frozen_threshold_evaluation.py`, `cf_eval_frozen_only.py` | Test and CF metrics | Read from the calibration JSON |
+| `full_test_pipeline_evaluation.py` README and `analyse_full_test_results.py` | Report text only. Both printed a hard-coded 0.0317. **Fixed:** they now print the θ_v actually used | Run argument / `summary_results.json` |
+
+**Thresholds left unchanged (they are separate from θ_v):**
+
+* The landmark indicator threshold, 0.50 (`deepfake_classifier.py`, E4).
+* The YuNet face-confidence gate, 0.75, and the YuNet score threshold, 0.5.
+* The legacy weighted-average fusion threshold `WA_DECISION_THRESHOLD`, 0.16.
+  It is used only when `FUSION_STRATEGY = "weighted_average"`, which is not
+  the canonical path.
+* The experimental conservative and Bayesian thresholds.
+
+None of these were recalibrated. Nothing in correction 3.1 independently
+justifies changing them.
+
+**Inconsistency found and NOT changed (needs David's sign-off).**
+`VisualInferentialFusion` sets `ai_probability = round(score, 4)` but computes
+`is_ai` on the unrounded score. `_evaluate_inferential` then tests the
+*rounded* value against θ_v.
+
+* At θ_v = 0.8790642619, a score in [0.87905, 0.8790643) is I− at Level 1 but
+  I+ at Level 2.
+* At the old θ_v the opposite band, [0.0317340, 0.03175), was I+ at Level 1
+  and I− at Level 2.
+* Checked against the stored scores: **no image** in the original test, the
+  revised validation or the revised test partition falls in either band, so no
+  reported result is affected.
+* The fix is a one-line change: compare the unrounded score in Level 2. It
+  touches how Level 1 feeds Level 2, so it is left for David to decide.
+
+## 13. Downstream reruns at the corrected configuration
+
+The runbook is `scripts/correction_3_1/run_downstream.sh`. It checks
+θ_v = 0.8790642619132996 and writes only to
+`outputs/correction_3_1_downstream/`.
+
+| Experiment | What changes | Status |
+|---|---|---|
+| E1 (4.2.1, Table 8, Figure 10) | Cohort changes to 200 balanced images from the **revised** test partition. Of the original 200, 52 were 25×-repeated images also present in train, 27 shared bytes with the calibration sample, and 3 were duplicates within the cohort (`downstream_cohort_exposure.json`). Threshold changes to 0.879 | Prepared; needs the model machine |
+| E4 (4.3.2, Table 11, Figure 12) | θ_v is not involved. Only the 100 non-landmark controls change, to the revised test partition: 24 of the original 100 were repeated images and 2 were duplicates within the cohort. The 0.50 threshold is evaluated, not changed | Prepared; needs the model machine |
+| E6 (4.4.1, Table 12, Figure 13) | θ_v changes to 0.879 | Prepared; needs the model machine. **Projection, not a result:** every Level 1 score in Table 12 is ≤ 0.7108 < 0.879, so I+ would be "No" for all 12 images. With no TrustMark or hash evidence, all 12 would be INCONCLUSIVE. Expected outcomes would then hold for 6 of 12 (all 6 real images, including case 10, which no longer becomes a false Potential Deepfake). All 4 deepfake-style images and both other AI images would be missed |
+| E7 (4.4.2, Table 13) | I+ fixture changes to 0.95 and θ_v to 0.879 | **Rerun in the container: 12 of 12 reproduced**, and also 12 of 12 at the old θ. TrustMark was not installed in the container, so the real-asset watermark scenarios must be confirmed on the model machine |
+| Full pipeline (4.1.1) and CF cohort (4.1.1, Figure 8) | Already run at 0.879 (`recalibration_v1/`) | Done |
+
+## 14. ViT comparator: is retraining needed, and what would it cost?
+
+**Why the historical ViT cannot be evaluated on the revised test.**
+
+* It was fine-tuned on the original train partition. 2,004 of the 2,498
+  revised test images (80%) were in that partition.
+* Its best checkpoint was chosen on the original validation partition
+  (`load_best_model_at_end`, accuracy), which holds another 278 revised test
+  images.
+* Its internal-test rows in Table 4 are therefore affected by the verified
+  overlap: about 29% of original test rows have byte copies in train.
+* Its external Community Forensics results (Table 4 and Figure 8) are not
+  affected by this overlap.
+
+**What retraining would involve.** Stage 1 and Stage 2A of
+`visual_classifier_finetuning.ipynb` would be repeated on the 19,980-image
+revised train partition, selecting on revised validation.
+
+* **Recorded Stage 2A settings:** base `dima806/ai_vs_real_image_detection`,
+  5 epochs with early stopping (patience 2), batch size 16, learning rate
+  1e-5, the first 8 encoder layers frozen, augmentation on, weight decay
+  0.01.
+* **Stage 2A time:** the recorded `train_runtime` was 3 h 22 min on the
+  original 27,690 rows. Scaled to 19,980 rows, that is about 2 h 25 min on the
+  same machine.
+* **Stage 1:** its settings and runtime were not saved in the notebook (only
+  `checkpoint-866` remains), so Stage 1 cannot be reproduced exactly without
+  David's notes.
+* **Total estimate:** about 3 to 5 hours on the Mac's GPU (MPS). The container
+  has no GPU, so it cannot be done here.
+* **Disk:**
+  * Materialising revised train as a separate copy would need about 34 GB.
+    The validation and test copies took 8.5 GB for 4,996 images, and the Mac
+    has about 28 GB free.
+  * Training must therefore read the original shards by row index (for
+    example `concatenate_datasets(...).select(indices)` from
+    `revised_split_manifest.csv`), not from a copy.
+  * The original train shards must also be downloaded from iCloud.
+  * Each checkpoint is about 330 MB.
+
+**Recommendation.** Do not retrain for these corrections. The ViT is a
+historical comparator, not part of the canonical pipeline.
+
+* Mark its internal-test results (Table 4) as affected by the verified
+  overlap.
+* Keep its external Community Forensics comparison (Table 4 and Figure 8),
+  which this overlap does not affect.
+* Retrain only if the supervisor or examiners require a like-for-like ViT
+  figure on the revised split.
+
+## 15. Dissertation update map
+
+Page numbers are the printed numbers.
+
+| Section (page) | Item | Change |
+|---|---|---|
+| 3.2 (42–44) | Dataset description | Add the duplicate audit: 34,614 rows, 24,976 unique, 400 images stored 24–25×, about 29% cross-partition copies. Describe the hash-disjoint reconstruction (19,980 / 2,498 / 2,498) and use the section 11 wording |
+| 3.3.1 (45–48) | Calibration procedure (p. 47: 1,000-row sample, 0.0317) | Calibration now uses the full revised validation partition (2,498). Keep the rule; record the historical sample and the reason it changed |
+| 3.4 (55–57) | E1 design (pp. 56–57) | New cohort (revised test) and θ_v 0.879 |
+| 3.5.2 (60–61) | E4 controls (p. 61) | Controls now drawn from the revised test partition |
+| 3.6.1 (63) | θ_v value | 0.0317 becomes 0.8790642619; justify the operating point (5.1: FP/FN trade-off, flat J from 0.11 to 0.92) |
+| 3.7 (68–70) | Evaluation criteria | Add the paired bootstrap, the selection-instability bootstrap and fixed-threshold CIs |
+| 4.1.1 (71–76) | **Table 4** (p. 72) | Mark the ViT internal-test rows as affected by overlap; rerun the CF-384 internal-test row on the revised test, or caveat it |
+| 4.1.1 | **Table 5** (p. 74) | Replace with revised validation and revised test at 0.879; keep the historical values as a separate, labelled row |
+| 4.1.1 | **Figure 9** (p. 75) | New confusion matrix on the revised test (TP 619, FP 126, TN 1,122, FN 631) |
+| 4.1.1 | **Figure 8** (p. 73) and CF text | CF ROC-AUC unchanged; the threshold-dependent CF figures change (accuracy 0.920, 1 of 489 false positives) |
+| 4.1.1 | New table or figure | Section 5 comparison table and the Youden's J curve (`youden_j_curve.png`), plus the face-max ablation with paired CIs (section 9) |
+| 4.2.1 (80–83) | **Table 8** (p. 81), **Figure 10** (p. 82) | From the E1 rerun |
+| 4.3.2 (90–91) | **Table 11** (p. 91), **Figure 12** | From the E4 rerun (known-landmark cohort unchanged) |
+| 4.4.1 (93–95) | **Table 12** (p. 94), **Figure 13** (p. 96), "9 of the 12" | From the E6 rerun (projection: 6 of 12, all AI images missed) |
+| 4.4.2 (96–97) | **Table 13** (p. 97) and the "0.72 … 0.02" text | I+ fixture 0.95; 12 of 12 reproduced at 0.879 |
+| 4.5 (98–101) | Cross-experiment interpretation (pp. 100–101: case 10, 0.0554) | Rewrite: at 0.879 the false-alarm chain no longer occurs, but recall falls to about 0.50; discuss the trade-off |
+| 4.6 (101–104) | Limitations (p. 101: "1,000 of 3,462 validation rows") | Replace with the section 11 wording |
+| **Table 14** (p. 99) | Synthesis | Update the RQ2/RQ3 entries that quote Level 1 and E6 outcomes |
+| 5.1–5.3 (105–107) | Contributions and future work | Update the Level 1 performance statements; future work (p. 106) already calls for deduplication, so change it to "done; near-duplicate audit remains" |
+
+## 16. What could not be recovered or replicated exactly
 
 * **Nothing in the threshold chain.** Sample, scores, threshold and confusion
   counts all reproduced exactly.
@@ -265,33 +454,26 @@ matplotlib 3.11.2.
   the Community Forensics cohort. One run crashed. The rerun matched all 1,577
   historical scores. At most one result could differ between runs.
 * **The DeepfakeJudge explanation** for the 25-fold repeats is an inference.
-* **Overlap between the Community Forensics cohort and CF-384's training
-  data** is unknown. Verified byte overlap (this report) is kept separate from
-  unknown pre-training exposure.
+* **ViT Stage 1 training settings** were not saved.
 
-## 12. What remains
+## 17. What remains
 
-* **ViT comparator.** It was trained on the original train partition, which
-  shares 7,949 rows with validation and test. Retraining on revised train needs
-  a GPU, and its historical results must be marked as affected.
-* **Downstream results that used θ 0.0317 or the original test partition** are
-  affected: E1 (4.2.1, Table 8), the E4 landmark controls (4.3.2) and E6/E7
-  (4.4.1, Table 12). They need rerunning at the revised θ or a stated caveat.
-* **Remaining 5.1 work:** a written justification of the operating point (cost
-  of FP against FN for the application). The face-max ablation in section 9 is
-  done. Centre-crop limitations still need to be discussed.
-* **5.2:** AUC confidence intervals for all cohorts and paired tests for E1.
-* **Dissertation sections to update:** 3.2, 3.3.1, 3.6.1, 3.7; 4.1.1
-  (Tables 4 and 5, Figure 9); 4.2.1 (Table 8); 4.3.2; 4.4.1 (Table 12); 4.5;
-  4.6; 5.1.
+* Run `run_downstream.sh` (E1, E4, E6, E7) on the model machine, then fill in
+  Tables 8, 11, 12 and 13.
+* David's decision on the Level 1 → Level 2 rounding fix (section 12).
+* The ViT: mark it as affected (recommended) or retrain (section 14).
+* 5.2: AUC CIs for every cohort, and E1 paired tests (being handled in
+  another workstream).
+* Dissertation writing according to section 15.
 
-## 13. Correction requirements addressed
+## 18. Correction requirements addressed
 
 | Requirement | Status |
 |---|---|
-| 3.1 Deduplicate by content hash, rebuild split by image, rerun threshold selection | Done (sections 3 and 8) |
-| 3.1 Extent of original overlap and implications for each model and cohort; training vs model selection vs calibration | Done in `AUDIT.md`, `README.md` and section 3; ViT retraining is outstanding |
-| 3.1 CF cohort and CF-384 training source; verified overlap vs unknown pre-training exposure | Framed (section 11); needs the written discussion |
+| 3.1 Deduplicate by content hash, rebuild split by image, rerun threshold selection | Done (sections 3 and 8); θ_v frozen in config |
+| 3.1 Extent of original overlap and implications for each model and cohort; training vs model selection vs calibration | Done (sections 3, 11 and 14; `AUDIT.md`) |
+| 3.1 CF cohort and CF-384 training source; verified overlap vs unknown pre-training exposure | Wording ready (section 11); the CF-specific discussion still needs writing |
+| 3.1 / 5.1 Update the respective tables | Map ready (section 15); E1/E4/E6 numbers wait for the reruns |
 | 5.1 Repeat threshold selection on the reconstructed partitions | Done (section 8) |
-| 5.1 Face-aware max vs whole image alone | Done (section 9) |
-| 5.1 Justify the operating threshold, including FP/FN implications | Evidence ready (sections 6 and 7); writing outstanding |
+| 5.1 Face-aware max vs whole image alone | Done, with paired bootstrap CIs (section 9) |
+| 5.1 Justify the operating threshold, including FP/FN implications | Evidence ready (sections 6, 7 and 13); writing outstanding |

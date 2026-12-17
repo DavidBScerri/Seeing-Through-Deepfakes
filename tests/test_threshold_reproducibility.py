@@ -69,3 +69,14 @@ def test_balanced_indices_matches_original_sampler():
                    + rng.choice(ais, 500, replace=False).tolist())
     assert balanced_indices(pairs, 500, 42) == expected
     assert len(expected) == 1000
+
+
+def test_paired_bootstrap_identical_scores_give_zero_difference():
+    import pandas as pd
+    from scripts.correction_3_1.face_max_ablation import paired_bootstrap
+    rng = np.random.default_rng(3)
+    y = rng.integers(0, 2, 300); s = rng.random(300)
+    df = pd.DataFrame({"label": y, "effective_prob": s, "whole_prob": s})
+    res = paired_bootstrap(df, {"face_aware_max": 0.5, "whole_image_only": 0.5}, 50, 0)
+    for k in ("auc", "sensitivity", "specificity", "youden_j"):
+        assert res[k]["point"] == 0 and res[k]["ci95"] == [0.0, 0.0]
