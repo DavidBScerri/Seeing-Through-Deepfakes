@@ -1,0 +1,69 @@
+{
+  "protocol": "threshold selected on revised validation only; applied once to revised test",
+  "face_aware_max": {
+    "score_column": "effective_prob",
+    "calibration": {
+      "threshold": 0.8790642619132996,
+      "auc": 0.7597858974358975,
+      "n": 2498,
+      "tp": 626,
+      "fp": 114,
+      "tn": 1134,
+      "fn": 624,
+      "sensitivity": 0.5008,
+      "specificity": 0.9086538461538461,
+      "fpr": 0.09134615384615385,
+      "fnr": 0.4992,
+      "youden_j": 0.40945384615384617,
+      "balanced_accuracy": 0.7047269230769231
+    },
+    "test": {
+      "auc": 0.7739320512820513,
+      "n": 2498,
+      "tp": 619,
+      "fp": 126,
+      "tn": 1122,
+      "fn": 631,
+      "sensitivity": 0.4952,
+      "specificity": 0.8990384615384616,
+      "fpr": 0.10096153846153844,
+      "fnr": 0.5048,
+      "youden_j": 0.39423846153846154,
+      "balanced_accuracy": 0.6971192307692308
+    }
+  },
+  "whole_image_only": {
+    "score_column": "whole_prob",
+    "calibration": {
+      "threshold": 0.8790642619132996,
+      "auc": 0.7625682692307691,
+      "n": 2498,
+      "tp": 620,
+      "fp": 98,
+      "tn": 1150,
+      "fn": 630,
+      "sensitivity": 0.496,
+      "specificity": 0.9214743589743589,
+      "fpr": 0.07852564102564108,
+      "fnr": 0.504,
+      "youden_j": 0.417474358974359,
+      "balanced_accuracy": 0.7087371794871795
+    },
+    "test": {
+      "auc": 0.7755089743589744,
+      "n": 2498,
+      "tp": 612,
+      "fp": 109,
+      "tn": 1139,
+      "fn": 638,
+      "sensitivity": 0.4896,
+      "specificity": 0.9126602564102564,
+      "fpr": 0.08733974358974361,
+      "fnr": 0.5104,
+      "youden_j": 0.4022602564102564,
+      "balanced_accuracy": 0.7011301282051282
+    }
+  },
+  "n_face_qualified_calibration": 988,
+  "n_face_qualified_test": 963
+}

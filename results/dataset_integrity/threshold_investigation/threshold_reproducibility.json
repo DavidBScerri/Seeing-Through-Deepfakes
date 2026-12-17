@@ -1,0 +1,652 @@
+{
+  "heavy_definition": "digest stored >= 24 times in the original corpus",
+  "n_heavy_digests": 400,
+  "reproduction": {
+    "sample_indices_identical": true,
+    "labels_match_manifest": true,
+    "reselected_threshold": 0.03173401206731796,
+    "reported_threshold": 0.03173401206731796,
+    "threshold_identical": true,
+    "youden_j": 0.502,
+    "auc": 0.82952,
+    "rescored_from_raw_images": {
+      "max_abs_diff_effective_prob": 0.0,
+      "face_qualified_agreement": 1.0,
+      "reselected_threshold": 0.03173401206731796
+    }
+  },
+  "influence_on_selection": {
+    "all_1000_rows": {
+      "n_rows": 1000,
+      "n_unique": 906,
+      "n_real": 500,
+      "n_ai": 500,
+      "selected_threshold": 0.03173401206731796,
+      "youden_j_at_selected": 0.502,
+      "auc": 0.82952
+    },
+    "one_row_per_digest": {
+      "n_rows": 906,
+      "n_unique": 906,
+      "n_real": 458,
+      "n_ai": 448,
+      "selected_threshold": 0.02646287903189659,
+      "youden_j_at_selected": 0.4828446662507798,
+      "auc": 0.8178537312850904
+    },
+    "repeated_images_only": {
+      "n_rows": 319,
+      "n_unique": 225,
+      "n_real": 148,
+      "n_ai": 171,
+      "selected_threshold": 0.00032935672788880765,
+      "youden_j_at_selected": 0.7707839418365734,
+      "auc": 0.954954954954955
+    },
+    "without_repeated_images": {
+      "n_rows": 681,
+      "n_unique": 681,
+      "n_real": 352,
+      "n_ai": 329,
+      "selected_threshold": 0.49652010202407837,
+      "youden_j_at_selected": 0.4184166896932855,
+      "auc": 0.7701195081514229
+    }
+  },
+  "score_direction": {
+    "note": "Score = CF-384 face-aware P(AI). Predicted AI iff score >= threshold; higher = more AI-like.",
+    "repeated_images_quantiles": {
+      "real": {
+        "0.05": 8.697943229662997e-07,
+        "0.25": 3.4207305930067378e-06,
+        "0.5": 1.941230584634468e-05,
+        "0.75": 0.00011746143718482926,
+        "0.95": 0.009190332982689153
+      },
+      "ai": {
+        "0.05": 0.00032935672788880765,
+        "0.25": 0.03260110318660736,
+        "0.5": 0.9981679916381836,
+        "0.75": 0.9999907612800598,
+        "0.95": 0.9999997615814209
+      }
+    },
+    "remainder_quantiles": {
+      "real": {
+        "0.05": 5.691862929779745e-06,
+        "0.25": 0.0001662130598560907,
+        "0.5": 0.0024510803632438183,
+        "0.75": 0.07882801443338394,
+        "0.95": 0.9959064513444901
+      },
+      "ai": {
+        "0.05": 7.491387659683825e-05,
+        "0.25": 0.007194553967565298,
+        "0.5": 0.95514315366745,
+        "0.75": 0.9999693632125854,
+        "0.95": 0.9999991178512573
+      }
+    }
+  },
+  "revised_calibration": {
+    "full_partition": {
+      "n": 2498,
+      "threshold": 0.8790642619132996,
+      "youden_j": 0.40945384615384617,
+      "n_tied_at_max": 1,
+      "auc": 0.7597858974358975
+    },
+    "replicated_1000_sample": {
+      "n": 1000,
+      "threshold": 0.4807968735694885,
+      "youden_j": 0.4,
+      "n_tied_at_max": 1,
+      "auc": 0.7479099999999999
+    },
+    "covers_full_partition": true,
+    "n_heavy_in_partition": 47
+  },
+  "thresholds": {
+    "0.0317 (original)": 0.03173401206731796,
+    "0.481 (replicated sample rule, deduplicated)": 0.4807968735694885,
+    "0.879 (full-partition rule, deduplicated)": 0.8790642619132996
+  },
+  "comparison_table": [
+    {
+      "data": "Original",
+      "role": "Calibration",
+      "dataset": "Original validation, 1,000-row sample",
+      "threshold_name": "0.0317 (original)",
+      "threshold": 0.03173401206731796,
+      "auc": 0.82952,
+      "n": 1000,
+      "tp": 356,
+      "fp": 105,
+      "tn": 395,
+      "fn": 144,
+      "sensitivity": 0.712,
+      "specificity": 0.79,
+      "fpr": 0.20999999999999996,
+      "fnr": 0.28800000000000003,
+      "youden_j": 0.502,
+      "balanced_accuracy": 0.751
+    },
+    {
+      "data": "Original",
+      "role": "Calibration",
+      "dataset": "Original validation, 1,000-row sample",
+      "threshold_name": "0.481 (replicated sample rule, deduplicated)",
+      "threshold": 0.4807968735694885,
+      "auc": 0.82952,
+      "n": 1000,
+      "tp": 297,
+      "fp": 58,
+      "tn": 442,
+      "fn": 203,
+      "sensitivity": 0.594,
+      "specificity": 0.884,
+      "fpr": 0.11599999999999999,
+      "fnr": 0.406,
+      "youden_j": 0.478,
+      "balanced_accuracy": 0.739
+    },
+    {
+      "data": "Original",
+      "role": "Calibration",
+      "dataset": "Original validation, 1,000-row sample",
+      "threshold_name": "0.879 (full-partition rule, deduplicated)",
+      "threshold": 0.8790642619132996,
+      "auc": 0.82952,
+      "n": 1000,
+      "tp": 272,
+      "fp": 41,
+      "tn": 459,
+      "fn": 228,
+      "sensitivity": 0.544,
+      "specificity": 0.918,
+      "fpr": 0.08199999999999996,
+      "fnr": 0.45599999999999996,
+      "youden_j": 0.4620000000000002,
+      "balanced_accuracy": 0.7310000000000001
+    },
+    {
+      "data": "Original",
+      "role": "Calibration",
+      "dataset": "Same sample, repeated images removed",
+      "threshold_name": "0.0317 (original)",
+      "threshold": 0.03173401206731796,
+      "auc": 0.7701195081514229,
+      "n": 681,
+      "tp": 227,
+      "fp": 104,
+      "tn": 248,
+      "fn": 102,
+      "sensitivity": 0.6899696048632219,
+      "specificity": 0.7045454545454546,
+      "fpr": 0.2954545454545454,
+      "fnr": 0.3100303951367781,
+      "youden_j": 0.39451505940867637,
+      "balanced_accuracy": 0.6972575297043382
+    },
+    {
+      "data": "Original",
+      "role": "Calibration",
+      "dataset": "Same sample, repeated images removed",
+      "threshold_name": "0.481 (replicated sample rule, deduplicated)",
+      "threshold": 0.4807968735694885,
+      "auc": 0.7701195081514229,
+      "n": 681,
+      "tp": 190,
+      "fp": 58,
+      "tn": 294,
+      "fn": 139,
+      "sensitivity": 0.5775075987841946,
+      "specificity": 0.8352272727272727,
+      "fpr": 0.1647727272727273,
+      "fnr": 0.42249240121580545,
+      "youden_j": 0.41273487151146737,
+      "balanced_accuracy": 0.7063674357557337
+    },
+    {
+      "data": "Original",
+      "role": "Calibration",
+      "dataset": "Same sample, repeated images removed",
+      "threshold_name": "0.879 (full-partition rule, deduplicated)",
+      "threshold": 0.8790642619132996,
+      "auc": 0.7701195081514229,
+      "n": 681,
+      "tp": 173,
+      "fp": 41,
+      "tn": 311,
+      "fn": 156,
+      "sensitivity": 0.5258358662613982,
+      "specificity": 0.8835227272727273,
+      "fpr": 0.11647727272727271,
+      "fnr": 0.4741641337386018,
+      "youden_j": 0.4093585935341255,
+      "balanced_accuracy": 0.7046792967670628
+    },
+    {
+      "data": "Original",
+      "role": "Test",
+      "dataset": "Original test, all 3,462 rows",
+      "threshold_name": "0.0317 (original)",
+      "threshold": 0.03173401206731796,
+      "auc": 0.8193856879680679,
+      "n": 3462,
+      "tp": 1179,
+      "fp": 377,
+      "tn": 1355,
+      "fn": 551,
+      "sensitivity": 0.6815028901734104,
+      "specificity": 0.7823325635103926,
+      "fpr": 0.2176674364896074,
+      "fnr": 0.31849710982658963,
+      "youden_j": 0.46383545368380297,
+      "balanced_accuracy": 0.7319177268419015
+    },
+    {
+      "data": "Original",
+      "role": "Test",
+      "dataset": "Original test, all 3,462 rows",
+      "threshold_name": "0.481 (replicated sample rule, deduplicated)",
+      "threshold": 0.4807968735694885,
+      "auc": 0.8193856879680679,
+      "n": 3462,
+      "tp": 1010,
+      "fp": 196,
+      "tn": 1536,
+      "fn": 720,
+      "sensitivity": 0.5838150289017341,
+      "specificity": 0.8868360277136259,
+      "fpr": 0.11316397228637409,
+      "fnr": 0.4161849710982659,
+      "youden_j": 0.4706510566153601,
+      "balanced_accuracy": 0.73532552830768
+    },
+    {
+      "data": "Original",
+      "role": "Test",
+      "dataset": "Original test, all 3,462 rows",
+      "threshold_name": "0.879 (full-partition rule, deduplicated)",
+      "threshold": 0.8790642619132996,
+      "auc": 0.8193856879680679,
+      "n": 3462,
+      "tp": 918,
+      "fp": 124,
+      "tn": 1608,
+      "fn": 812,
+      "sensitivity": 0.530635838150289,
+      "specificity": 0.9284064665127021,
+      "fpr": 0.07159353348729791,
+      "fnr": 0.46936416184971097,
+      "youden_j": 0.459042304662991,
+      "balanced_accuracy": 0.7295211523314955
+    },
+    {
+      "data": "Deduplicated",
+      "role": "Calibration",
+      "dataset": "Revised validation, replicated 1,000 sample",
+      "threshold_name": "0.0317 (original)",
+      "threshold": 0.03173401206731796,
+      "auc": 0.7479099999999999,
+      "n": 1000,
+      "tp": 310,
+      "fp": 137,
+      "tn": 363,
+      "fn": 190,
+      "sensitivity": 0.62,
+      "specificity": 0.726,
+      "fpr": 0.274,
+      "fnr": 0.38,
+      "youden_j": 0.3460000000000001,
+      "balanced_accuracy": 0.673
+    },
+    {
+      "data": "Deduplicated",
+      "role": "Calibration",
+      "dataset": "Revised validation, replicated 1,000 sample",
+      "threshold_name": "0.481 (replicated sample rule, deduplicated)",
+      "threshold": 0.4807968735694885,
+      "auc": 0.7479099999999999,
+      "n": 1000,
+      "tp": 271,
+      "fp": 71,
+      "tn": 429,
+      "fn": 229,
+      "sensitivity": 0.542,
+      "specificity": 0.858,
+      "fpr": 0.14200000000000002,
+      "fnr": 0.45799999999999996,
+      "youden_j": 0.3999999999999999,
+      "balanced_accuracy": 0.7
+    },
+    {
+      "data": "Deduplicated",
+      "role": "Calibration",
+      "dataset": "Revised validation, replicated 1,000 sample",
+      "threshold_name": "0.879 (full-partition rule, deduplicated)",
+      "threshold": 0.8790642619132996,
+      "auc": 0.7479099999999999,
+      "n": 1000,
+      "tp": 248,
+      "fp": 51,
+      "tn": 449,
+      "fn": 252,
+      "sensitivity": 0.496,
+      "specificity": 0.898,
+      "fpr": 0.10199999999999998,
+      "fnr": 0.504,
+      "youden_j": 0.39400000000000013,
+      "balanced_accuracy": 0.6970000000000001
+    },
+    {
+      "data": "Deduplicated",
+      "role": "Calibration",
+      "dataset": "Revised validation, full 2,498",
+      "threshold_name": "0.0317 (original)",
+      "threshold": 0.03173401206731796,
+      "auc": 0.7597858974358975,
+      "n": 2498,
+      "tp": 808,
+      "fp": 347,
+      "tn": 901,
+      "fn": 442,
+      "sensitivity": 0.6464,
+      "specificity": 0.7219551282051282,
+      "fpr": 0.2780448717948718,
+      "fnr": 0.3536,
+      "youden_j": 0.36835512820512806,
+      "balanced_accuracy": 0.684177564102564
+    },
+    {
+      "data": "Deduplicated",
+      "role": "Calibration",
+      "dataset": "Revised validation, full 2,498",
+      "threshold_name": "0.481 (replicated sample rule, deduplicated)",
+      "threshold": 0.4807968735694885,
+      "auc": 0.7597858974358975,
+      "n": 2498,
+      "tp": 686,
+      "fp": 181,
+      "tn": 1067,
+      "fn": 564,
+      "sensitivity": 0.5488,
+      "specificity": 0.8549679487179487,
+      "fpr": 0.14503205128205132,
+      "fnr": 0.45120000000000005,
+      "youden_j": 0.40376794871794863,
+      "balanced_accuracy": 0.7018839743589743
+    },
+    {
+      "data": "Deduplicated",
+      "role": "Calibration",
+      "dataset": "Revised validation, full 2,498",
+      "threshold_name": "0.879 (full-partition rule, deduplicated)",
+      "threshold": 0.8790642619132996,
+      "auc": 0.7597858974358975,
+      "n": 2498,
+      "tp": 626,
+      "fp": 114,
+      "tn": 1134,
+      "fn": 624,
+      "sensitivity": 0.5008,
+      "specificity": 0.9086538461538461,
+      "fpr": 0.09134615384615385,
+      "fnr": 0.4992,
+      "youden_j": 0.40945384615384617,
+      "balanced_accuracy": 0.7047269230769231
+    },
+    {
+      "data": "Deduplicated",
+      "role": "Test",
+      "dataset": "Revised test, full 2,498",
+      "threshold_name": "0.0317 (original)",
+      "threshold": 0.03173401206731796,
+      "auc": 0.7739320512820513,
+      "n": 2498,
+      "tp": 834,
+      "fp": 340,
+      "tn": 908,
+      "fn": 416,
+      "sensitivity": 0.6672,
+      "specificity": 0.7275641025641025,
+      "fpr": 0.27243589743589747,
+      "fnr": 0.3328,
+      "youden_j": 0.39476410256410244,
+      "balanced_accuracy": 0.6973820512820512
+    },
+    {
+      "data": "Deduplicated",
+      "role": "Test",
+      "dataset": "Revised test, full 2,498",
+      "threshold_name": "0.481 (replicated sample rule, deduplicated)",
+      "threshold": 0.4807968735694885,
+      "auc": 0.7739320512820513,
+      "n": 2498,
+      "tp": 692,
+      "fp": 175,
+      "tn": 1073,
+      "fn": 558,
+      "sensitivity": 0.5536,
+      "specificity": 0.8597756410256411,
+      "fpr": 0.14022435897435892,
+      "fnr": 0.4464,
+      "youden_j": 0.41337564102564106,
+      "balanced_accuracy": 0.7066878205128205
+    },
+    {
+      "data": "Deduplicated",
+      "role": "Test",
+      "dataset": "Revised test, full 2,498",
+      "threshold_name": "0.879 (full-partition rule, deduplicated)",
+      "threshold": 0.8790642619132996,
+      "auc": 0.7739320512820513,
+      "n": 2498,
+      "tp": 619,
+      "fp": 126,
+      "tn": 1122,
+      "fn": 631,
+      "sensitivity": 0.4952,
+      "specificity": 0.8990384615384616,
+      "fpr": 0.10096153846153844,
+      "fnr": 0.5048,
+      "youden_j": 0.39423846153846154,
+      "balanced_accuracy": 0.6971192307692308
+    }
+  ],
+  "repeated_vs_remainder_confusion": [
+    {
+      "subset": "repeated_images_only",
+      "threshold_name": "0.0317 (original)",
+      "n": 319,
+      "tp": 129,
+      "fp": 1,
+      "tn": 147,
+      "fn": 42,
+      "sensitivity": 0.7543859649122807,
+      "specificity": 0.9932432432432432,
+      "fpr": 0.006756756756756799,
+      "fnr": 0.24561403508771928,
+      "youden_j": 0.7476292081555238,
+      "balanced_accuracy": 0.8738146040777619
+    },
+    {
+      "subset": "repeated_images_only",
+      "threshold_name": "0.481 (replicated sample rule, deduplicated)",
+      "n": 319,
+      "tp": 107,
+      "fp": 0,
+      "tn": 148,
+      "fn": 64,
+      "sensitivity": 0.6257309941520468,
+      "specificity": 1.0,
+      "fpr": 0.0,
+      "fnr": 0.3742690058479532,
+      "youden_j": 0.6257309941520468,
+      "balanced_accuracy": 0.8128654970760234
+    },
+    {
+      "subset": "repeated_images_only",
+      "threshold_name": "0.879 (full-partition rule, deduplicated)",
+      "n": 319,
+      "tp": 99,
+      "fp": 0,
+      "tn": 148,
+      "fn": 72,
+      "sensitivity": 0.5789473684210527,
+      "specificity": 1.0,
+      "fpr": 0.0,
+      "fnr": 0.42105263157894735,
+      "youden_j": 0.5789473684210527,
+      "balanced_accuracy": 0.7894736842105263
+    },
+    {
+      "subset": "without_repeated_images",
+      "threshold_name": "0.0317 (original)",
+      "n": 681,
+      "tp": 227,
+      "fp": 104,
+      "tn": 248,
+      "fn": 102,
+      "sensitivity": 0.6899696048632219,
+      "specificity": 0.7045454545454546,
+      "fpr": 0.2954545454545454,
+      "fnr": 0.3100303951367781,
+      "youden_j": 0.39451505940867637,
+      "balanced_accuracy": 0.6972575297043382
+    },
+    {
+      "subset": "without_repeated_images",
+      "threshold_name": "0.481 (replicated sample rule, deduplicated)",
+      "n": 681,
+      "tp": 190,
+      "fp": 58,
+      "tn": 294,
+      "fn": 139,
+      "sensitivity": 0.5775075987841946,
+      "specificity": 0.8352272727272727,
+      "fpr": 0.1647727272727273,
+      "fnr": 0.42249240121580545,
+      "youden_j": 0.41273487151146737,
+      "balanced_accuracy": 0.7063674357557337
+    },
+    {
+      "subset": "without_repeated_images",
+      "threshold_name": "0.879 (full-partition rule, deduplicated)",
+      "n": 681,
+      "tp": 173,
+      "fp": 41,
+      "tn": 311,
+      "fn": 156,
+      "sensitivity": 0.5258358662613982,
+      "specificity": 0.8835227272727273,
+      "fpr": 0.11647727272727271,
+      "fnr": 0.4741641337386018,
+      "youden_j": 0.4093585935341255,
+      "balanced_accuracy": 0.7046792967670628
+    }
+  ],
+  "near_optimal_range_full_partition": [
+    {
+      "tolerance": 0.01,
+      "min_threshold": 0.11288378916846883,
+      "max_threshold": 0.922
+    },
+    {
+      "tolerance": 0.02,
+      "min_threshold": 0.07450414773728917,
+      "max_threshold": 0.983
+    }
+  ],
+  "bootstrap": {
+    "n_resamples": 1000,
+    "scheme": "stratified by label, revised validation (full 2,498)",
+    "seed": 42,
+    "selected_threshold_distribution": {
+      "median": 0.6901960968971252,
+      "p2.5_p97.5": [
+        0.12940124310553075,
+        0.9085108041763306
+      ],
+      "share_below_0.1": 0.008
+    },
+    "performance_at_fixed_threshold_95ci": {
+      "0.0317 (original)": {
+        "sensitivity": [
+          0.62158,
+          0.67362
+        ],
+        "specificity": [
+          0.6963141025641025,
+          0.7475961538461539
+        ],
+        "youden_j": [
+          0.33150737179487183,
+          0.40835910256410257
+        ]
+      },
+      "0.481 (replicated sample rule, deduplicated)": {
+        "sensitivity": [
+          0.5208,
+          0.57682
+        ],
+        "specificity": [
+          0.8357171474358974,
+          0.875
+        ],
+        "youden_j": [
+          0.3685498076923076,
+          0.4414219871794871
+        ]
+      },
+      "0.879 (full-partition rule, deduplicated)": {
+        "sensitivity": [
+          0.472,
+          0.5296
+        ],
+        "specificity": [
+          0.8910256410256411,
+          0.9246995192307692
+        ],
+        "youden_j": [
+          0.37820195512820504,
+          0.4430955448717949
+        ]
+      }
+    },
+    "paired_difference_in_j_vs_selected_95ci": {
+      "0.0317 (original)": [
+        -0.06992439102564084,
+        -0.009870480769230722
+      ],
+      "0.481 (replicated sample rule, deduplicated)": [
+        -0.021690352564102382,
+        0.011921826923076733
+      ]
+    },
+    "interpretation": "selected_threshold_distribution is the variability of the threshold that the selection rule would return on a different calibration sample (selection instability). The fixed-threshold intervals are uncertainty in performance at a given operating point. The paired differences show whether a threshold's J is distinguishable from the selected threshold's J."
+  },
+  "final_selection": {
+    "rule": "argmax Youden's J on the full revised validation partition; higher threshold on exact tie (the dissertation's rule, applied to the whole partition because the 1,000-row cap was a storage workaround, p. 47)",
+    "threshold": 0.8790642619132996,
+    "test_evaluation_from_frozen_runner": {
+      "accuracy": 0.6969575660528423,
+      "confusion_matrix": {
+        "fn": 631,
+        "fp": 126,
+        "tn": 1122,
+        "tp": 619
+      },
+      "f1": 0.6205513784461153,
+      "fpr": 0.10096153846153846,
+      "n": 2498,
+      "precision": 0.8308724832214766,
+      "recall": 0.4952,
+      "roc_auc": 0.7739320512820513,
+      "specificity": 0.8990384615384616,
+      "threshold": 0.8790642619132996,
+      "tpr": 0.4952
+    }
+  }
+}
