@@ -1,0 +1,32 @@
+{
+  "canonical_config": {
+    "FACE_PADDING": 0.3,
+    "FUSION_STRATEGY": "visual_inferential",
+    "META_ACCURACY_legacy": 0.7,
+    "VISUAL_ACCURACY_legacy": 0.9311,
+    "VISUAL_DECISION_THRESHOLD": 0.8790642619132996,
+    "WA_DECISION_THRESHOLD_legacy": 0.16,
+    "W_META_legacy": 0.3,
+    "W_VISUAL_legacy": 0.7,
+    "visual_model": "OwensLab/commfor-model-384"
+  },
+  "n_samples": 12,
+  "per_class_counts": {
+    "ai": 2,
+    "deepfake": 4,
+    "real": 6
+  },
+  "run_date": "2026-12-17",
+  "run_name": "run_05_correction_3_1",
+  "sample_dir": "data/sample_images",
+  "verdict_correct_rate": {
+    "ai": 0.0,
+    "deepfake": 0.0,
+    "overall": 0.5,
+    "real": 1.0
+  },
+  "verdict_type_counts": {
+    "inconclusive": 12
+  },
+  "wall_clock_seconds": 774.9
+}

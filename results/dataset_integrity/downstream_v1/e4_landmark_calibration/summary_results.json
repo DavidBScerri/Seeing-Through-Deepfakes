@@ -1,0 +1,158 @@
+{
+  "auc_known_vs_non_landmark": 0.9714,
+  "best_threshold_youden_j": {
+    "fn": 3,
+    "fp": 11,
+    "fpr": 0.11,
+    "threshold": 0.48,
+    "tn": 89,
+    "tp": 97,
+    "tpr": 0.97,
+    "youden_j": 0.86
+  },
+  "cohorts": {
+    "known_landmark": {
+      "max": 0.9465,
+      "mean": 0.6958850000000001,
+      "median": 0.70375,
+      "min": 0.4437,
+      "n": 100,
+      "p25": 0.598425,
+      "p75": 0.796325,
+      "std": 0.11989268566096933
+    },
+    "non_landmark": {
+      "max": 0.707,
+      "mean": 0.312347,
+      "median": 0.2842,
+      "min": 0.1244,
+      "n": 100,
+      "p25": 0.192125,
+      "p75": 0.39849999999999997,
+      "std": 0.14119930202022957
+    }
+  },
+  "current_threshold": {
+    "fn": 5,
+    "fp": 9,
+    "fpr": 0.09,
+    "threshold": 0.5,
+    "tn": 91,
+    "tp": 95,
+    "tpr": 0.95,
+    "value": 0.5,
+    "youden_j": 0.86
+  },
+  "interpretation": "The current 0.5 threshold remains defensible (Youden's J 0.860); the best threshold on this cohort (0.48) improves Youden's J by only +0.000, which is not a clearly better operating point.",
+  "run": {
+    "candidate_thresholds": [
+      0.3,
+      0.35,
+      0.4,
+      0.45,
+      0.5,
+      0.55,
+      0.6,
+      0.65,
+      0.7
+    ],
+    "index_path": "/Users/davidscerri/std-correction-3-1/src/deepfake_detection/models/landmarks_index.faiss",
+    "known_landmark_disjoint_from_index": true,
+    "known_landmark_split": "test",
+    "metadata_path": "/Users/davidscerri/std-correction-3-1/src/deepfake_detection/models/landmarks_metadata.json",
+    "split_dir": "data/visual/combined_dataset_dedup_v1/test",
+    "top_k": 10
+  },
+  "threshold_grid": [
+    {
+      "fn": 0,
+      "fp": 46,
+      "fpr": 0.46,
+      "threshold": 0.3,
+      "tn": 54,
+      "tp": 100,
+      "tpr": 1.0,
+      "youden_j": 0.54
+    },
+    {
+      "fn": 0,
+      "fp": 36,
+      "fpr": 0.36,
+      "threshold": 0.35,
+      "tn": 64,
+      "tp": 100,
+      "tpr": 1.0,
+      "youden_j": 0.64
+    },
+    {
+      "fn": 0,
+      "fp": 25,
+      "fpr": 0.25,
+      "threshold": 0.4,
+      "tn": 75,
+      "tp": 100,
+      "tpr": 1.0,
+      "youden_j": 0.75
+    },
+    {
+      "fn": 1,
+      "fp": 18,
+      "fpr": 0.18,
+      "threshold": 0.45,
+      "tn": 82,
+      "tp": 99,
+      "tpr": 0.99,
+      "youden_j": 0.81
+    },
+    {
+      "fn": 5,
+      "fp": 9,
+      "fpr": 0.09,
+      "threshold": 0.5,
+      "tn": 91,
+      "tp": 95,
+      "tpr": 0.95,
+      "youden_j": 0.86
+    },
+    {
+      "fn": 14,
+      "fp": 6,
+      "fpr": 0.06,
+      "threshold": 0.55,
+      "tn": 94,
+      "tp": 86,
+      "tpr": 0.86,
+      "youden_j": 0.8
+    },
+    {
+      "fn": 27,
+      "fp": 5,
+      "fpr": 0.05,
+      "threshold": 0.6,
+      "tn": 95,
+      "tp": 73,
+      "tpr": 0.73,
+      "youden_j": 0.6799999999999999
+    },
+    {
+      "fn": 34,
+      "fp": 4,
+      "fpr": 0.04,
+      "threshold": 0.65,
+      "tn": 96,
+      "tp": 66,
+      "tpr": 0.66,
+      "youden_j": 0.62
+    },
+    {
+      "fn": 49,
+      "fp": 1,
+      "fpr": 0.01,
+      "threshold": 0.7,
+      "tn": 99,
+      "tp": 51,
+      "tpr": 0.51,
+      "youden_j": 0.5
+    }
+  ]
+}

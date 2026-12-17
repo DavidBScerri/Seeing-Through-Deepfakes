@@ -1,0 +1,796 @@
+{
+  "run": {
+    "scenario_count": 12,
+    "passed": 12,
+    "failed": 0,
+    "inferential_threshold": 0.8790642619132996,
+    "i_positive_score": 0.95,
+    "i_negative_score": 0.02,
+    "ai_origin_payload": "STDF-AI",
+    "generic_payload": "ROBUST-"
+  },
+  "scenarios": [
+    {
+      "key": "s01_inferential_only_ai",
+      "description": "Inferential-only AI support (I+).",
+      "input_type": "simulated-policy",
+      "expected": {
+        "ai_origin_status": "ai_supported",
+        "inferential_positive": true,
+        "provenance_positive": false,
+        "watermark_positive": false,
+        "hash_positive": false,
+        "provenance_contradicts": false,
+        "hash_contradicts": false,
+        "verdict_type": "ai_generated",
+        "face_indicator": false,
+        "place_indicator": false
+      },
+      "observed": {
+        "assessment": {
+          "status": "ai_supported",
+          "inferential_positive": true,
+          "provenance_positive": false,
+          "watermark_positive": false,
+          "hash_positive": false,
+          "provenance_contradicts": false,
+          "hash_contradicts": false,
+          "ai_positive_components": [
+            "inferential"
+          ],
+          "contradictory_components": [],
+          "components": [
+            {
+              "name": "inferential",
+              "polarity": "ai_positive",
+              "label": "supporting",
+              "detail": "Composite AI-origin score 95.00% at or above the Level-1 threshold 87.91% (I+)."
+            },
+            {
+              "name": "provenance",
+              "polarity": "inconclusive",
+              "label": "not_detected",
+              "detail": "No C2PA manifest was found in the file \u2014 inconclusive, not proof of camera / human origin."
+            },
+            {
+              "name": "watermark",
+              "polarity": "inconclusive",
+              "label": "not_detected",
+              "detail": "No supported TrustMark watermark was decoded \u2014 inconclusive, not proof the image is unwatermarked or real."
+            },
+            {
+              "name": "hash",
+              "polarity": "inconclusive",
+              "label": "unavailable",
+              "detail": "Hash registry unavailable \u2014 no exact-match check was performed. This is NOT the same as no match."
+            }
+          ],
+          "rationale": "AI origin supported by: inferential. Composite AI-origin score 95.00% at or above the Level-1 threshold 87.91% (I+). No C2PA manifest was found in the file \u2014 inconclusive, not proof of camera / human origin. No supported TrustMark watermark was decoded \u2014 inconclusive, not proof the image is unwatermarked or real. Hash registry unavailable \u2014 no exact-match check was performed. This is NOT the same as no match.",
+          "trigger_basis": "inferential"
+        },
+        "verdict_type": "ai_generated",
+        "face_indicator": false,
+        "place_indicator": false
+      },
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "s02_no_evidence_inconclusive",
+      "description": "No evidence at all \u2192 INCONCLUSIVE.",
+      "input_type": "simulated-policy",
+      "expected": {
+        "ai_origin_status": "inconclusive",
+        "inferential_positive": false,
+        "provenance_positive": false,
+        "watermark_positive": false,
+        "hash_positive": false,
+        "provenance_contradicts": false,
+        "hash_contradicts": false,
+        "verdict_type": "inconclusive",
+        "face_indicator": false,
+        "place_indicator": false
+      },
+      "observed": {
+        "assessment": {
+          "status": "inconclusive",
+          "inferential_positive": false,
+          "provenance_positive": false,
+          "watermark_positive": false,
+          "hash_positive": false,
+          "provenance_contradicts": false,
+          "hash_contradicts": false,
+          "ai_positive_components": [],
+          "contradictory_components": [],
+          "components": [
+            {
+              "name": "inferential",
+              "polarity": "inconclusive",
+              "label": "inconclusive",
+              "detail": "Composite AI-origin score 2.00% below the Level-1 threshold 87.91%. Inconclusive from the inferential stream alone; other components may still trigger AI support."
+            },
+            {
+              "name": "provenance",
+              "polarity": "inconclusive",
+              "label": "not_detected",
+              "detail": "No C2PA manifest was found in the file \u2014 inconclusive, not proof of camera / human origin."
+            },
+            {
+              "name": "watermark",
+              "polarity": "inconclusive",
+              "label": "not_detected",
+              "detail": "No supported TrustMark watermark was decoded \u2014 inconclusive, not proof the image is unwatermarked or real."
+            },
+            {
+              "name": "hash",
+              "polarity": "inconclusive",
+              "label": "no_match",
+              "detail": "No exact byte-for-byte match in the registry \u2014 inconclusive; any recompression or metadata edit changes the digest."
+            }
+          ],
+          "rationale": "No component supplied a decisive AI-origin signal. Composite AI-origin score 2.00% below the Level-1 threshold 87.91%. Inconclusive from the inferential stream alone; other components may still trigger AI support. No C2PA manifest was found in the file \u2014 inconclusive, not proof of camera / human origin. No supported TrustMark watermark was decoded \u2014 inconclusive, not proof the image is unwatermarked or real. No exact byte-for-byte match in the registry \u2014 inconclusive; any recompression or metadata edit changes the digest.",
+          "trigger_basis": null
+        },
+        "verdict_type": "inconclusive",
+        "face_indicator": false,
+        "place_indicator": false
+      },
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "s03_mapped_watermark_alone",
+      "description": "TrustMark payload registered by the thesis POC mapping (STDF-AI) alone \u2192 W+ AI_SUPPORTED.",
+      "input_type": "real-asset",
+      "expected": {
+        "ai_origin_status": "ai_supported",
+        "inferential_positive": false,
+        "provenance_positive": false,
+        "watermark_positive": true,
+        "hash_positive": false,
+        "provenance_contradicts": false,
+        "hash_contradicts": false,
+        "verdict_type": "ai_generated",
+        "face_indicator": false,
+        "place_indicator": false
+      },
+      "observed": {
+        "assessment": {
+          "status": "ai_supported",
+          "inferential_positive": false,
+          "provenance_positive": false,
+          "watermark_positive": true,
+          "hash_positive": false,
+          "provenance_contradicts": false,
+          "hash_contradicts": false,
+          "ai_positive_components": [
+            "watermark"
+          ],
+          "contradictory_components": [],
+          "components": [
+            {
+              "name": "inferential",
+              "polarity": "inconclusive",
+              "label": "inconclusive",
+              "detail": "Composite AI-origin score 2.00% below the Level-1 threshold 87.91%. Inconclusive from the inferential stream alone; other components may still trigger AI support."
+            },
+            {
+              "name": "provenance",
+              "polarity": "inconclusive",
+              "label": "not_detected",
+              "detail": "No C2PA manifest was found in the file \u2014 inconclusive, not proof of camera / human origin."
+            },
+            {
+              "name": "watermark",
+              "polarity": "ai_positive",
+              "label": "supporting",
+              "detail": "TrustMark payload registered as an AI-origin marker (E7 proof-of-concept AI-origin marker.) (W+)."
+            },
+            {
+              "name": "hash",
+              "polarity": "inconclusive",
+              "label": "no_match",
+              "detail": "No exact byte-for-byte match in the registry \u2014 inconclusive; any recompression or metadata edit changes the digest."
+            }
+          ],
+          "rationale": "AI origin supported by: watermark. Composite AI-origin score 2.00% below the Level-1 threshold 87.91%. Inconclusive from the inferential stream alone; other components may still trigger AI support. No C2PA manifest was found in the file \u2014 inconclusive, not proof of camera / human origin. TrustMark payload registered as an AI-origin marker (E7 proof-of-concept AI-origin marker.) (W+). No exact byte-for-byte match in the registry \u2014 inconclusive; any recompression or metadata edit changes the digest.",
+          "trigger_basis": "watermark"
+        },
+        "verdict_type": "ai_generated",
+        "face_indicator": false,
+        "place_indicator": false
+      },
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "s04_unmapped_watermark_alone",
+      "description": "TrustMark payload NOT registered by the thesis POC mapping (ROBUST-) alone \u2192 INCONCLUSIVE.",
+      "input_type": "real-asset",
+      "expected": {
+        "ai_origin_status": "inconclusive",
+        "inferential_positive": false,
+        "provenance_positive": false,
+        "watermark_positive": false,
+        "hash_positive": false,
+        "provenance_contradicts": false,
+        "hash_contradicts": false,
+        "verdict_type": "inconclusive",
+        "face_indicator": false,
+        "place_indicator": false
+      },
+      "observed": {
+        "assessment": {
+          "status": "inconclusive",
+          "inferential_positive": false,
+          "provenance_positive": false,
+          "watermark_positive": false,
+          "hash_positive": false,
+          "provenance_contradicts": false,
+          "hash_contradicts": false,
+          "ai_positive_components": [],
+          "contradictory_components": [],
+          "components": [
+            {
+              "name": "inferential",
+              "polarity": "inconclusive",
+              "label": "inconclusive",
+              "detail": "Composite AI-origin score 2.00% below the Level-1 threshold 87.91%. Inconclusive from the inferential stream alone; other components may still trigger AI support."
+            },
+            {
+              "name": "provenance",
+              "polarity": "inconclusive",
+              "label": "not_detected",
+              "detail": "No C2PA manifest was found in the file \u2014 inconclusive, not proof of camera / human origin."
+            },
+            {
+              "name": "watermark",
+              "polarity": "supporting",
+              "label": "supporting",
+              "detail": "TrustMark watermark detected but its payload is not registered as an AI-origin marker in the proof-of-concept mapping \u2014 supporting context only; does NOT imply AI generation."
+            },
+            {
+              "name": "hash",
+              "polarity": "inconclusive",
+              "label": "no_match",
+              "detail": "No exact byte-for-byte match in the registry \u2014 inconclusive; any recompression or metadata edit changes the digest."
+            }
+          ],
+          "rationale": "No component supplied a decisive AI-origin signal. Composite AI-origin score 2.00% below the Level-1 threshold 87.91%. Inconclusive from the inferential stream alone; other components may still trigger AI support. No C2PA manifest was found in the file \u2014 inconclusive, not proof of camera / human origin. TrustMark watermark detected but its payload is not registered as an AI-origin marker in the proof-of-concept mapping \u2014 supporting context only; does NOT imply AI generation. No exact byte-for-byte match in the registry \u2014 inconclusive; any recompression or metadata edit changes the digest.",
+          "trigger_basis": null
+        },
+        "verdict_type": "inconclusive",
+        "face_indicator": false,
+        "place_indicator": false
+      },
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "s05_ai_labelled_hash_alone",
+      "description": "AI-labelled EXACT_MATCH against a real ephemeral registry \u2192 H+ AI_SUPPORTED.",
+      "input_type": "real-asset",
+      "expected": {
+        "ai_origin_status": "ai_supported",
+        "inferential_positive": false,
+        "provenance_positive": false,
+        "watermark_positive": false,
+        "hash_positive": true,
+        "provenance_contradicts": false,
+        "hash_contradicts": false,
+        "verdict_type": "ai_generated",
+        "face_indicator": false,
+        "place_indicator": false
+      },
+      "observed": {
+        "assessment": {
+          "status": "ai_supported",
+          "inferential_positive": false,
+          "provenance_positive": false,
+          "watermark_positive": false,
+          "hash_positive": true,
+          "provenance_contradicts": false,
+          "hash_contradicts": false,
+          "ai_positive_components": [
+            "hash"
+          ],
+          "contradictory_components": [],
+          "components": [
+            {
+              "name": "inferential",
+              "polarity": "inconclusive",
+              "label": "inconclusive",
+              "detail": "Composite AI-origin score 2.00% below the Level-1 threshold 87.91%. Inconclusive from the inferential stream alone; other components may still trigger AI support."
+            },
+            {
+              "name": "provenance",
+              "polarity": "inconclusive",
+              "label": "not_detected",
+              "detail": "No C2PA manifest was found in the file \u2014 inconclusive, not proof of camera / human origin."
+            },
+            {
+              "name": "watermark",
+              "polarity": "inconclusive",
+              "label": "not_detected",
+              "detail": "No supported TrustMark watermark was decoded \u2014 inconclusive, not proof the image is unwatermarked or real."
+            },
+            {
+              "name": "hash",
+              "polarity": "ai_positive",
+              "label": "supporting",
+              "detail": "Exact SHA-256 match against a registered ai generated record (H+)."
+            }
+          ],
+          "rationale": "AI origin supported by: hash. Composite AI-origin score 2.00% below the Level-1 threshold 87.91%. Inconclusive from the inferential stream alone; other components may still trigger AI support. No C2PA manifest was found in the file \u2014 inconclusive, not proof of camera / human origin. No supported TrustMark watermark was decoded \u2014 inconclusive, not proof the image is unwatermarked or real. Exact SHA-256 match against a registered ai generated record (H+).",
+          "trigger_basis": "hash"
+        },
+        "verdict_type": "ai_generated",
+        "face_indicator": false,
+        "place_indicator": false
+      },
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "s06_camera_labelled_hash_alone",
+      "description": "Camera-labelled EXACT_MATCH \u2192 contradiction, no AI positive \u2192 INCONCLUSIVE.",
+      "input_type": "real-asset",
+      "expected": {
+        "ai_origin_status": "inconclusive",
+        "inferential_positive": false,
+        "provenance_positive": false,
+        "watermark_positive": false,
+        "hash_positive": false,
+        "provenance_contradicts": false,
+        "hash_contradicts": true,
+        "verdict_type": "inconclusive",
+        "face_indicator": false,
+        "place_indicator": false
+      },
+      "observed": {
+        "assessment": {
+          "status": "inconclusive",
+          "inferential_positive": false,
+          "provenance_positive": false,
+          "watermark_positive": false,
+          "hash_positive": false,
+          "provenance_contradicts": false,
+          "hash_contradicts": true,
+          "ai_positive_components": [],
+          "contradictory_components": [
+            "hash"
+          ],
+          "components": [
+            {
+              "name": "inferential",
+              "polarity": "inconclusive",
+              "label": "inconclusive",
+              "detail": "Composite AI-origin score 2.00% below the Level-1 threshold 87.91%. Inconclusive from the inferential stream alone; other components may still trigger AI support."
+            },
+            {
+              "name": "provenance",
+              "polarity": "inconclusive",
+              "label": "not_detected",
+              "detail": "No C2PA manifest was found in the file \u2014 inconclusive, not proof of camera / human origin."
+            },
+            {
+              "name": "watermark",
+              "polarity": "inconclusive",
+              "label": "not_detected",
+              "detail": "No supported TrustMark watermark was decoded \u2014 inconclusive, not proof the image is unwatermarked or real."
+            },
+            {
+              "name": "hash",
+              "polarity": "camera_or_human_positive",
+              "label": "contradictory",
+              "detail": "Exact SHA-256 match against a registered camera / human record (contradicts AI support)."
+            }
+          ],
+          "rationale": "No component supplied a decisive AI-origin signal. Composite AI-origin score 2.00% below the Level-1 threshold 87.91%. Inconclusive from the inferential stream alone; other components may still trigger AI support. No C2PA manifest was found in the file \u2014 inconclusive, not proof of camera / human origin. No supported TrustMark watermark was decoded \u2014 inconclusive, not proof the image is unwatermarked or real. Exact SHA-256 match against a registered camera / human record (contradicts AI support).",
+          "trigger_basis": null
+        },
+        "verdict_type": "inconclusive",
+        "face_indicator": false,
+        "place_indicator": false
+      },
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "s07_untrusted_signer_c2pa",
+      "description": "UNTRUSTED_SIGNER C2PA claiming AI generation \u2192 supporting only, not decisive.",
+      "input_type": "simulated-policy",
+      "expected": {
+        "ai_origin_status": "inconclusive",
+        "inferential_positive": false,
+        "provenance_positive": false,
+        "watermark_positive": false,
+        "hash_positive": false,
+        "provenance_contradicts": false,
+        "hash_contradicts": false,
+        "verdict_type": "inconclusive",
+        "face_indicator": false,
+        "place_indicator": false
+      },
+      "observed": {
+        "assessment": {
+          "status": "inconclusive",
+          "inferential_positive": false,
+          "provenance_positive": false,
+          "watermark_positive": false,
+          "hash_positive": false,
+          "provenance_contradicts": false,
+          "hash_contradicts": false,
+          "ai_positive_components": [],
+          "contradictory_components": [],
+          "components": [
+            {
+              "name": "inferential",
+              "polarity": "inconclusive",
+              "label": "inconclusive",
+              "detail": "Composite AI-origin score 2.00% below the Level-1 threshold 87.91%. Inconclusive from the inferential stream alone; other components may still trigger AI support."
+            },
+            {
+              "name": "provenance",
+              "polarity": "supporting",
+              "label": "supporting",
+              "detail": "C2PA manifest asserts AI ai generated origin, but the signer is not in the configured trust list \u2014 supporting context only, not decisive."
+            },
+            {
+              "name": "watermark",
+              "polarity": "inconclusive",
+              "label": "not_detected",
+              "detail": "No supported TrustMark watermark was decoded \u2014 inconclusive, not proof the image is unwatermarked or real."
+            },
+            {
+              "name": "hash",
+              "polarity": "inconclusive",
+              "label": "no_match",
+              "detail": "No exact byte-for-byte match in the registry \u2014 inconclusive; any recompression or metadata edit changes the digest."
+            }
+          ],
+          "rationale": "No component supplied a decisive AI-origin signal. Composite AI-origin score 2.00% below the Level-1 threshold 87.91%. Inconclusive from the inferential stream alone; other components may still trigger AI support. C2PA manifest asserts AI ai generated origin, but the signer is not in the configured trust list \u2014 supporting context only, not decisive. No supported TrustMark watermark was decoded \u2014 inconclusive, not proof the image is unwatermarked or real. No exact byte-for-byte match in the registry \u2014 inconclusive; any recompression or metadata edit changes the digest.",
+          "trigger_basis": null
+        },
+        "verdict_type": "inconclusive",
+        "face_indicator": false,
+        "place_indicator": false
+      },
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "s08_concordant_all_four",
+      "description": "Concordant AI evidence from all four components \u2192 AI_SUPPORTED.",
+      "input_type": "hybrid (real watermark + hash; simulated trusted C2PA)",
+      "expected": {
+        "ai_origin_status": "ai_supported",
+        "inferential_positive": true,
+        "provenance_positive": true,
+        "watermark_positive": true,
+        "hash_positive": true,
+        "provenance_contradicts": false,
+        "hash_contradicts": false,
+        "verdict_type": "ai_generated",
+        "face_indicator": false,
+        "place_indicator": false
+      },
+      "observed": {
+        "assessment": {
+          "status": "ai_supported",
+          "inferential_positive": true,
+          "provenance_positive": true,
+          "watermark_positive": true,
+          "hash_positive": true,
+          "provenance_contradicts": false,
+          "hash_contradicts": false,
+          "ai_positive_components": [
+            "inferential",
+            "provenance",
+            "watermark",
+            "hash"
+          ],
+          "contradictory_components": [],
+          "components": [
+            {
+              "name": "inferential",
+              "polarity": "ai_positive",
+              "label": "supporting",
+              "detail": "Composite AI-origin score 92.00% at or above the Level-1 threshold 87.91% (I+)."
+            },
+            {
+              "name": "provenance",
+              "polarity": "ai_positive",
+              "label": "supporting",
+              "detail": "Trusted, valid C2PA manifest asserts AI ai generated origin (C+)."
+            },
+            {
+              "name": "watermark",
+              "polarity": "ai_positive",
+              "label": "supporting",
+              "detail": "TrustMark payload registered as an AI-origin marker (E7 proof-of-concept AI-origin marker.) (W+)."
+            },
+            {
+              "name": "hash",
+              "polarity": "ai_positive",
+              "label": "supporting",
+              "detail": "Exact SHA-256 match against a registered ai generated record (H+)."
+            }
+          ],
+          "rationale": "AI origin supported by: inferential, provenance, watermark, hash. Composite AI-origin score 92.00% at or above the Level-1 threshold 87.91% (I+). Trusted, valid C2PA manifest asserts AI ai generated origin (C+). TrustMark payload registered as an AI-origin marker (E7 proof-of-concept AI-origin marker.) (W+). Exact SHA-256 match against a registered ai generated record (H+).",
+          "trigger_basis": "inferential+provenance+watermark+hash"
+        },
+        "verdict_type": "ai_generated",
+        "face_indicator": false,
+        "place_indicator": false
+      },
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "s09_contradictory_evidence",
+      "description": "AI positive (I+, W+) contradicted by camera hash \u2192 CONFLICTING_EVIDENCE.",
+      "input_type": "real-asset",
+      "expected": {
+        "ai_origin_status": "conflicting_evidence",
+        "inferential_positive": true,
+        "provenance_positive": false,
+        "watermark_positive": true,
+        "hash_positive": false,
+        "provenance_contradicts": false,
+        "hash_contradicts": true,
+        "verdict_type": "conflicting_evidence",
+        "face_indicator": false,
+        "place_indicator": false
+      },
+      "observed": {
+        "assessment": {
+          "status": "conflicting_evidence",
+          "inferential_positive": true,
+          "provenance_positive": false,
+          "watermark_positive": true,
+          "hash_positive": false,
+          "provenance_contradicts": false,
+          "hash_contradicts": true,
+          "ai_positive_components": [
+            "inferential",
+            "watermark"
+          ],
+          "contradictory_components": [
+            "hash"
+          ],
+          "components": [
+            {
+              "name": "inferential",
+              "polarity": "ai_positive",
+              "label": "supporting",
+              "detail": "Composite AI-origin score 95.00% at or above the Level-1 threshold 87.91% (I+)."
+            },
+            {
+              "name": "provenance",
+              "polarity": "inconclusive",
+              "label": "not_detected",
+              "detail": "No C2PA manifest was found in the file \u2014 inconclusive, not proof of camera / human origin."
+            },
+            {
+              "name": "watermark",
+              "polarity": "ai_positive",
+              "label": "supporting",
+              "detail": "TrustMark payload registered as an AI-origin marker (E7 proof-of-concept AI-origin marker.) (W+)."
+            },
+            {
+              "name": "hash",
+              "polarity": "camera_or_human_positive",
+              "label": "contradictory",
+              "detail": "Exact SHA-256 match against a registered camera / human record (contradicts AI support)."
+            }
+          ],
+          "rationale": "AI-supporting evidence (inferential, watermark) contradicted by non-AI evidence (hash). Composite AI-origin score 95.00% at or above the Level-1 threshold 87.91% (I+). No C2PA manifest was found in the file \u2014 inconclusive, not proof of camera / human origin. TrustMark payload registered as an AI-origin marker (E7 proof-of-concept AI-origin marker.) (W+). Exact SHA-256 match against a registered camera / human record (contradicts AI support).",
+          "trigger_basis": null
+        },
+        "verdict_type": "conflicting_evidence",
+        "face_indicator": false,
+        "place_indicator": false
+      },
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "s10_ai_supported_face",
+      "description": "AI-supported (I+) + face indicator \u2192 Potential Deepfake verdict.",
+      "input_type": "simulated-policy",
+      "expected": {
+        "ai_origin_status": "ai_supported",
+        "inferential_positive": true,
+        "provenance_positive": false,
+        "watermark_positive": false,
+        "hash_positive": false,
+        "provenance_contradicts": false,
+        "hash_contradicts": false,
+        "verdict_type": "deepfake",
+        "face_indicator": true,
+        "place_indicator": false
+      },
+      "observed": {
+        "assessment": {
+          "status": "ai_supported",
+          "inferential_positive": true,
+          "provenance_positive": false,
+          "watermark_positive": false,
+          "hash_positive": false,
+          "provenance_contradicts": false,
+          "hash_contradicts": false,
+          "ai_positive_components": [
+            "inferential"
+          ],
+          "contradictory_components": [],
+          "components": [
+            {
+              "name": "inferential",
+              "polarity": "ai_positive",
+              "label": "supporting",
+              "detail": "Composite AI-origin score 95.00% at or above the Level-1 threshold 87.91% (I+)."
+            },
+            {
+              "name": "provenance",
+              "polarity": "inconclusive",
+              "label": "not_detected",
+              "detail": "No C2PA manifest was found in the file \u2014 inconclusive, not proof of camera / human origin."
+            },
+            {
+              "name": "watermark",
+              "polarity": "inconclusive",
+              "label": "not_detected",
+              "detail": "No supported TrustMark watermark was decoded \u2014 inconclusive, not proof the image is unwatermarked or real."
+            },
+            {
+              "name": "hash",
+              "polarity": "inconclusive",
+              "label": "no_match",
+              "detail": "No exact byte-for-byte match in the registry \u2014 inconclusive; any recompression or metadata edit changes the digest."
+            }
+          ],
+          "rationale": "AI origin supported by: inferential. Composite AI-origin score 95.00% at or above the Level-1 threshold 87.91% (I+). No C2PA manifest was found in the file \u2014 inconclusive, not proof of camera / human origin. No supported TrustMark watermark was decoded \u2014 inconclusive, not proof the image is unwatermarked or real. No exact byte-for-byte match in the registry \u2014 inconclusive; any recompression or metadata edit changes the digest.",
+          "trigger_basis": "inferential"
+        },
+        "verdict_type": "deepfake",
+        "face_indicator": true,
+        "place_indicator": false
+      },
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "s11_ai_supported_place",
+      "description": "AI-supported (I+) + place indicator \u2192 Potential Deepfake verdict.",
+      "input_type": "simulated-policy",
+      "expected": {
+        "ai_origin_status": "ai_supported",
+        "inferential_positive": true,
+        "provenance_positive": false,
+        "watermark_positive": false,
+        "hash_positive": false,
+        "provenance_contradicts": false,
+        "hash_contradicts": false,
+        "verdict_type": "deepfake",
+        "face_indicator": false,
+        "place_indicator": true
+      },
+      "observed": {
+        "assessment": {
+          "status": "ai_supported",
+          "inferential_positive": true,
+          "provenance_positive": false,
+          "watermark_positive": false,
+          "hash_positive": false,
+          "provenance_contradicts": false,
+          "hash_contradicts": false,
+          "ai_positive_components": [
+            "inferential"
+          ],
+          "contradictory_components": [],
+          "components": [
+            {
+              "name": "inferential",
+              "polarity": "ai_positive",
+              "label": "supporting",
+              "detail": "Composite AI-origin score 95.00% at or above the Level-1 threshold 87.91% (I+)."
+            },
+            {
+              "name": "provenance",
+              "polarity": "inconclusive",
+              "label": "not_detected",
+              "detail": "No C2PA manifest was found in the file \u2014 inconclusive, not proof of camera / human origin."
+            },
+            {
+              "name": "watermark",
+              "polarity": "inconclusive",
+              "label": "not_detected",
+              "detail": "No supported TrustMark watermark was decoded \u2014 inconclusive, not proof the image is unwatermarked or real."
+            },
+            {
+              "name": "hash",
+              "polarity": "inconclusive",
+              "label": "no_match",
+              "detail": "No exact byte-for-byte match in the registry \u2014 inconclusive; any recompression or metadata edit changes the digest."
+            }
+          ],
+          "rationale": "AI origin supported by: inferential. Composite AI-origin score 95.00% at or above the Level-1 threshold 87.91% (I+). No C2PA manifest was found in the file \u2014 inconclusive, not proof of camera / human origin. No supported TrustMark watermark was decoded \u2014 inconclusive, not proof the image is unwatermarked or real. No exact byte-for-byte match in the registry \u2014 inconclusive; any recompression or metadata edit changes the digest.",
+          "trigger_basis": "inferential"
+        },
+        "verdict_type": "deepfake",
+        "face_indicator": false,
+        "place_indicator": true
+      },
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "s12_conflict_with_face",
+      "description": "Conflicting evidence + face indicator \u2192 verdict stays Conflicting (not promoted).",
+      "input_type": "real-asset",
+      "expected": {
+        "ai_origin_status": "conflicting_evidence",
+        "inferential_positive": true,
+        "provenance_positive": false,
+        "watermark_positive": false,
+        "hash_positive": false,
+        "provenance_contradicts": false,
+        "hash_contradicts": true,
+        "verdict_type": "conflicting_evidence",
+        "face_indicator": true,
+        "place_indicator": false
+      },
+      "observed": {
+        "assessment": {
+          "status": "conflicting_evidence",
+          "inferential_positive": true,
+          "provenance_positive": false,
+          "watermark_positive": false,
+          "hash_positive": false,
+          "provenance_contradicts": false,
+          "hash_contradicts": true,
+          "ai_positive_components": [
+            "inferential"
+          ],
+          "contradictory_components": [
+            "hash"
+          ],
+          "components": [
+            {
+              "name": "inferential",
+              "polarity": "ai_positive",
+              "label": "supporting",
+              "detail": "Composite AI-origin score 95.00% at or above the Level-1 threshold 87.91% (I+)."
+            },
+            {
+              "name": "provenance",
+              "polarity": "inconclusive",
+              "label": "not_detected",
+              "detail": "No C2PA manifest was found in the file \u2014 inconclusive, not proof of camera / human origin."
+            },
+            {
+              "name": "watermark",
+              "polarity": "inconclusive",
+              "label": "not_detected",
+              "detail": "No supported TrustMark watermark was decoded \u2014 inconclusive, not proof the image is unwatermarked or real."
+            },
+            {
+              "name": "hash",
+              "polarity": "camera_or_human_positive",
+              "label": "contradictory",
+              "detail": "Exact SHA-256 match against a registered camera / human record (contradicts AI support)."
+            }
+          ],
+          "rationale": "AI-supporting evidence (inferential) contradicted by non-AI evidence (hash). Composite AI-origin score 95.00% at or above the Level-1 threshold 87.91% (I+). No C2PA manifest was found in the file \u2014 inconclusive, not proof of camera / human origin. No supported TrustMark watermark was decoded \u2014 inconclusive, not proof the image is unwatermarked or real. Exact SHA-256 match against a registered camera / human record (contradicts AI support).",
+          "trigger_basis": null
+        },
+        "verdict_type": "conflicting_evidence",
+        "face_indicator": true,
+        "place_indicator": false
+      },
+      "passed": true,
+      "error": null
+    }
+  ]
+}
