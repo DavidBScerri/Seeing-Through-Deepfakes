@@ -1,0 +1,44 @@
+{
+  "candidates_scanned": 853,
+  "cohort": {
+    "max_per_class": 500,
+    "n_ai": 500,
+    "n_real": 500,
+    "n_total": 1000,
+    "n_with_face_crop": 487,
+    "sampling": "deterministic balanced stratified sample (500/class, seed 42)",
+    "seed": 42
+  },
+  "dataset": "combined_dataset",
+  "model": {
+    "backbone_id": "OwensLab/commfor-model-384",
+    "face_detector": "OpenCV FaceDetectorYN (YuNet 2023-mar)",
+    "face_padding": 0.3,
+    "yunet_min_face_score": 0.75
+  },
+  "provenance_statement": "theta_v was selected on combined_dataset/validation only. The test split and the CommunityForensics-Eval external cohort were NOT consulted for threshold selection. CommunityForensics-Eval was used earlier for backbone selection (see run_07 in src/genai_detection/visual_module/outputs/) \u2014 that is a separate, documented use.",
+  "raw_selected_theta_v": 0.03173401206731796,
+  "roc_auc_validation": 0.82952,
+  "scoring_rule": "face-aware effective P(AI): max(P_v(whole), P_v(face_crop)) when a face crop qualifies at YuNet >= 0.75, otherwise P_v(whole).",
+  "scoring_seconds": 79.53552962499998,
+  "selection_criterion": "argmax Youden's J = TPR - FPR over all distinct effective scores",
+  "split": "validation",
+  "split_dir": "/Users/davidscerri/Library/Mobile Documents/com~apple~CloudDocs/Studies/Masters/Thesis/Proof-of-Concept/Seeing-Through-Deepfakes/data/visual/combined_dataset/validation",
+  "tie_break": "on exact J-tie, choose the HIGHER threshold",
+  "tie_count_at_max_j": 2,
+  "validation_metrics_at_theta_v": {
+    "accuracy": 0.751,
+    "f1": 0.740894901144641,
+    "fn": 144,
+    "fp": 105,
+    "fpr": 0.21,
+    "j": 0.502,
+    "precision": 0.7722342733188721,
+    "recall": 0.712,
+    "specificity": 0.79,
+    "threshold": 0.03173401206731796,
+    "tn": 395,
+    "tp": 356,
+    "tpr": 0.712
+  }
+}

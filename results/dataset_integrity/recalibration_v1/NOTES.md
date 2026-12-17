@@ -63,3 +63,24 @@ not an accepted final value: the reproducibility investigation is still open.
 | Frozen threshold on revised test (2,498) | 4 min 7 s |
 | Community Forensics, attempt 2 (1,577) | 1 min 48 s |
 | Full pipeline on revised test (2,498, 0 errors) | 17 min 57 s |
+
+## Reproduction of the original calibration
+
+`repro_original_calibration_check.json` (made by
+`scripts/correction_3_1/check_reproduction.py`) compares a rerun from the
+original images with the stored September 2026 run: 500 + 500 images, seed 42.
+
+* Same 1,000 indices and labels; whole-image, face and effective scores differ
+  by 0.0 everywhere; face decisions agree on all 1,000.
+* Selected threshold: 0.03173401206731796 in both.
+* Counts at that threshold in both: TP 356, FP 105, TN 395, FN 144.
+
+`scores_original_test/` and `scores_revised_test/` hold full-precision scores
+(`scripts/correction_3_1/score_split.py`). No threshold was selected on them.
+At the already fixed thresholds they reproduce the stored confusion matrices.
+
+| Step | Time |
+|---|---:|
+| Reproduce original calibration (1,000) | 1 min 24 s |
+| Score original test partition (3,462) | 5 min 43 s |
+| Score revised test partition (2,498) | 4 min 35 s |
