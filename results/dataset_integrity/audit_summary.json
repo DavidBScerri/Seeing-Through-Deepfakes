@@ -1,0 +1,253 @@
+{
+  "hash_definition": "SHA-256 over the raw encoded bytes stored in each arrow record's image.bytes field",
+  "manifest": "results/dataset_integrity/manifest_original.csv",
+  "manifest_sha256": "ac626a2276ab6de09dffc9e4f87cc93e577575479305ba44ae5b8a02710d29b7",
+  "coverage": "partitions hashed: train, validation, test",
+  "within_split": {
+    "train": {
+      "n_rows": 27690,
+      "n_unique_digests": 20100,
+      "n_digests_with_duplicates": 426,
+      "n_rows_in_duplicate_groups": 8016,
+      "n_redundant_copies": 7590,
+      "group_size_histogram": {
+        "2": 24,
+        "3": 2,
+        "14": 2,
+        "15": 1,
+        "16": 13,
+        "17": 29,
+        "18": 46,
+        "19": 67,
+        "20": 79,
+        "21": 88,
+        "22": 46,
+        "23": 20,
+        "24": 8,
+        "25": 1
+      },
+      "n_label_conflict_digests": 0,
+      "rows_per_label": {
+        "0": 13852,
+        "1": 13838
+      },
+      "unique_digests_per_label": {
+        "0": 9994,
+        "1": 10106
+      }
+    },
+    "validation": {
+      "n_rows": 3462,
+      "n_unique_digests": 2830,
+      "n_digests_with_duplicates": 303,
+      "n_rows_in_duplicate_groups": 935,
+      "n_redundant_copies": 632,
+      "group_size_histogram": {
+        "2": 129,
+        "3": 80,
+        "4": 53,
+        "5": 28,
+        "6": 7,
+        "7": 5,
+        "8": 1
+      },
+      "n_label_conflict_digests": 0,
+      "rows_per_label": {
+        "0": 1732,
+        "1": 1730
+      },
+      "unique_digests_per_label": {
+        "0": 1443,
+        "1": 1387
+      }
+    },
+    "test": {
+      "n_rows": 3462,
+      "n_unique_digests": 2811,
+      "n_digests_with_duplicates": 309,
+      "n_rows_in_duplicate_groups": 960,
+      "n_redundant_copies": 651,
+      "group_size_histogram": {
+        "2": 126,
+        "3": 89,
+        "4": 49,
+        "5": 28,
+        "6": 14,
+        "7": 3
+      },
+      "n_label_conflict_digests": 0,
+      "rows_per_label": {
+        "0": 1732,
+        "1": 1730
+      },
+      "unique_digests_per_label": {
+        "0": 1421,
+        "1": 1390
+      }
+    }
+  },
+  "corpus": {
+    "n_rows": 34614,
+    "n_unique_digests": 24976,
+    "n_redundant_copies": 9638,
+    "n_label_conflict_digests": 0,
+    "n_rows_in_label_conflict_digests": 0,
+    "n_digests_in_multiple_partitions": 407
+  },
+  "cross_split": {
+    "pairwise": {
+      "train&validation": {
+        "n_shared_digests": 382,
+        "n_train_rows_with_shared_digest": 7460,
+        "n_validation_rows_with_shared_digest": 1014
+      },
+      "train&test": {
+        "n_shared_digests": 383,
+        "n_train_rows_with_shared_digest": 7480,
+        "n_test_rows_with_shared_digest": 1034
+      },
+      "validation&test": {
+        "n_shared_digests": 358,
+        "n_validation_rows_with_shared_digest": 950,
+        "n_test_rows_with_shared_digest": 968
+      }
+    },
+    "all_three": {
+      "n_shared_digests": 358
+    },
+    "rows_exposed_to_other_partitions": {
+      "train": {
+        "n_rows": 7949,
+        "fraction_of_split": 0.2870711448176237,
+        "n_unique_digests": 407
+      },
+      "validation": {
+        "n_rows": 1014,
+        "fraction_of_split": 0.292894280762565,
+        "n_unique_digests": 382
+      },
+      "test": {
+        "n_rows": 1034,
+        "fraction_of_split": 0.29867128827267475,
+        "n_unique_digests": 383
+      }
+    }
+  },
+  "limits": [
+    "SHA-256 identifies byte-identical files only; re-encoded, resized or cropped copies of the same picture are not detected (near-duplicate analysis would need perceptual hashing).",
+    "Overlap with the undisclosed or partially disclosed pre-training data of external models (CF-384 / Community Forensics training set; dima806 base model) cannot be measured from this corpus and is reported as unknown, not as zero.",
+    "The Community Forensics evaluation cohort was streamed from Hugging Face and its bytes were not stored locally, so it is not part of this manifest.",
+    "Metrics in this report are recomputed from stored per-image scores at the historical threshold; they are sensitivity analyses, not the revised results."
+  ],
+  "calibration_sample": {
+    "n_rows": 1000,
+    "label_mismatches_vs_manifest": 0,
+    "n_unique_digests": 906,
+    "n_rows_digest_in_train": 322,
+    "n_rows_digest_in_test": 300,
+    "n_rows_digest_in_train_or_test": 322,
+    "historical_threshold": 0.03173401206731796,
+    "metrics_all_rows_at_historical_threshold": {
+      "n": 1000,
+      "n_real": 500,
+      "n_ai": 500,
+      "tp": 356,
+      "fp": 105,
+      "tn": 395,
+      "fn": 144,
+      "accuracy": 0.751,
+      "precision": 0.7722342733188721,
+      "recall": 0.712,
+      "specificity": 0.79,
+      "fpr": 0.21,
+      "f1": 0.740894901144641,
+      "roc_auc": 0.82952
+    },
+    "sensitivity_disjoint_unique_subset": {
+      "description": "Calibration rows whose digest is absent from train and test, one row per digest. Youden threshold re-derived on stored scores for sensitivity only; this is NOT the revised operating threshold.",
+      "n": 678,
+      "youden": {
+        "threshold": 0.49652010202407837,
+        "youden_j": 0.4199144755750255
+      }
+    }
+  },
+  "test_cohort": {
+    "n_rows": 3462,
+    "digest_mismatches_vs_recorded_sha256": 0,
+    "label_mismatches_vs_manifest": 0,
+    "n_unique_digests": 2811,
+    "n_rows_digest_in_train": 1034,
+    "n_rows_digest_in_validation": 968,
+    "n_rows_digest_in_calibration_sample": 567,
+    "n_rows_digest_in_train_or_validation": 1034,
+    "historical_threshold": 0.03173401206731796,
+    "metrics_at_historical_threshold": {
+      "all_rows": {
+        "n": 3462,
+        "n_real": 1732,
+        "n_ai": 1730,
+        "tp": 1179,
+        "fp": 377,
+        "tn": 1355,
+        "fn": 551,
+        "accuracy": 0.731946851530907,
+        "precision": 0.7577120822622108,
+        "recall": 0.6815028901734104,
+        "specificity": 0.7823325635103926,
+        "fpr": 0.2176674364896074,
+        "f1": 0.7175897748021911,
+        "roc_auc": 0.8157679651310256
+      },
+      "one_row_per_digest": {
+        "n": 2811,
+        "n_real": 1421,
+        "n_ai": 1390,
+        "tp": 918,
+        "fp": 374,
+        "tn": 1047,
+        "fn": 472,
+        "accuracy": 0.6990394877267876,
+        "precision": 0.7105263157894737,
+        "recall": 0.660431654676259,
+        "specificity": 0.7368050668543279,
+        "fpr": 0.26319493314567205,
+        "f1": 0.6845637583892618,
+        "roc_auc": 0.7801851973734172
+      },
+      "unique_and_absent_from_train_and_validation": {
+        "n": 2428,
+        "n_real": 1230,
+        "n_ai": 1198,
+        "tp": 776,
+        "fp": 369,
+        "tn": 861,
+        "fn": 422,
+        "accuracy": 0.6742174629324547,
+        "precision": 0.6777292576419214,
+        "recall": 0.6477462437395659,
+        "specificity": 0.7,
+        "fpr": 0.3,
+        "f1": 0.6623986342296201,
+        "roc_auc": 0.7528665662282665
+      }
+    },
+    "real_to_potential_deepfake": {
+      "all_rows": {
+        "n_real": 1732,
+        "n_potential_deepfake": 204,
+        "rate": 0.11778290993071594
+      },
+      "one_row_per_digest": {
+        "n_real": 1421,
+        "n_potential_deepfake": 201,
+        "rate": 0.1414496833216045
+      },
+      "unique_and_absent_from_train_and_validation": {
+        "n_real": 1230,
+        "n_potential_deepfake": 196,
+        "rate": 0.15934959349593497
+      }
+    }
+  }
+}

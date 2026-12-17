@@ -1,0 +1,67 @@
+{
+  "seed": 42,
+  "fractions": {
+    "train": 0.8,
+    "validation": 0.1,
+    "test": 0.1
+  },
+  "stratified_by": "label",
+  "balance_within_partition": false,
+  "unit_of_assignment": "distinct SHA-256 digest of the encoded image bytes",
+  "representative_rule": "first occurrence in (train, validation, test) order by split_row_index",
+  "input_rows": 34614,
+  "input_rows_per_original_split": {
+    "train": 27690,
+    "validation": 3462,
+    "test": 3462
+  },
+  "distinct_digests": 24976,
+  "label_conflict_digests_excluded": 0,
+  "balance_digests_excluded": 0,
+  "row_status_counts": {
+    "kept": 24976,
+    "duplicate_copy": 9638
+  },
+  "revised_counts": {
+    "train": {
+      "total": 19980,
+      "real": 9981,
+      "ai": 9999
+    },
+    "validation": {
+      "total": 2498,
+      "real": 1248,
+      "ai": 1250
+    },
+    "test": {
+      "total": 2498,
+      "real": 1248,
+      "ai": 1250
+    }
+  },
+  "per_label_partition_sizes_before_balance": {
+    "0": {
+      "train": 9981,
+      "validation": 1248,
+      "test": 1248
+    },
+    "1": {
+      "train": 9999,
+      "validation": 1250,
+      "test": 1250
+    }
+  },
+  "verification": {
+    "each_digest_in_exactly_one_partition": true,
+    "no_duplicate_digest_rows": true,
+    "pairwise_partition_intersections": {
+      "train&validation": 0,
+      "train&test": 0,
+      "validation&test": 0
+    },
+    "passed": true
+  },
+  "input_manifest": "results/dataset_integrity/manifest_original.csv",
+  "input_manifest_sha256": "ac626a2276ab6de09dffc9e4f87cc93e577575479305ba44ae5b8a02710d29b7",
+  "revised_manifest_sha256": "f8f90ade8028bce29f0a23ad565a638302636eb215a00d7bc498c0c4342e1eaf"
+}

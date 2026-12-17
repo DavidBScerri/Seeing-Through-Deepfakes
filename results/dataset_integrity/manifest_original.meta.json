@@ -1,0 +1,15 @@
+{
+  "hash": "sha256 over raw image.bytes of each arrow record",
+  "data_root": "/Users/davidscerri/Library/Mobile Documents/com~apple~CloudDocs/Studies/Masters/Thesis/Proof-of-Concept/Seeing-Through-Deepfakes/data/visual/combined_dataset",
+  "splits": [
+    "train",
+    "validation",
+    "test"
+  ],
+  "rows_per_split": {
+    "train": 27690,
+    "validation": 3462,
+    "test": 3462
+  },
+  "manifest_sha256": "ac626a2276ab6de09dffc9e4f87cc93e577575479305ba44ae5b8a02710d29b7"
+}
