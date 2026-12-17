@@ -1,0 +1,48 @@
+{
+  "ai_image_missed": {
+    "n_ai": 1250,
+    "n_ai_supported": 619,
+    "n_missed_at_level1": 631,
+    "n_verdict_ai_generated_or_deepfake": 619
+  },
+  "backbone_id": "OwensLab/commfor-model-384",
+  "evidence_coverage": {
+    "hash_exact_match": 0,
+    "provenance_manifest_found": 0,
+    "watermark_positive_or_negative_call": 64
+  },
+  "evidence_coverage_note": "Every image in combined_dataset/test was drawn from julienlucas / ntire / deepfakejudge and re-encoded during dataset construction. None carries a C2PA manifest, a registered TrustMark payload or a SHA-256 record in the deployed registry. Level-2 typed evidence is therefore expected to be near-uniformly inconclusive; the only route to AI_SUPPORTED in this cohort is the Level-1 inferential score. That is a descriptive property of this test set, not a property of the framework.",
+  "fusion_strategy": "visual_inferential (face-aware max, metadata contextual only)",
+  "n_error": 0,
+  "n_written": 2498,
+  "per_class_counts": {
+    "ai": 1250,
+    "real": 1248
+  },
+  "real_image_propagation": {
+    "false_ai_positive_rate_level1": 0.10096153846153846,
+    "n_ai_supported": 126,
+    "n_level1_ai_positive": 126,
+    "n_likely_ai_generated": 55,
+    "n_potential_deepfake": 71,
+    "n_real": 1248,
+    "note": "The chain to inspect is real -> level1_is_ai -> ai_supported -> deepfake. Under VisualInferentialFusion the second step is identical to the first for this cohort (no other AI-positive component ever fires here); the drop at the third step is the fraction of Level-1 false positives that also produced a face or place indicator."
+  },
+  "run_date": "2026-12-17 15:54:48",
+  "split_dir": "/Users/davidscerri/std-data/combined_dataset_dedup_v1/test",
+  "theta_v": 0.8790642619132996,
+  "verdict_confusion": {
+    "accuracy": 0.6969575660528423,
+    "f1": 0.6205513784461153,
+    "fn": 631,
+    "fp": 126,
+    "fpr": 0.10096153846153846,
+    "positive_class": "verdict in {ai_generated, deepfake}",
+    "precision": 0.8308724832214766,
+    "recall": 0.4952,
+    "specificity": 0.8990384615384616,
+    "tn": 1122,
+    "tp": 619
+  },
+  "wall_seconds": 1069.83
+}

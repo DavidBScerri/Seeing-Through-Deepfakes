@@ -1,0 +1,105 @@
+{
+  "calibration_reproduction": {
+    "n_original": 1000,
+    "n_reproduced": 1000,
+    "same_indices": true,
+    "labels_identical": true,
+    "face_qualified_agreement": 1000,
+    "max_abs_diff": {
+      "whole_prob": 0.0,
+      "face_prob": 0.0,
+      "effective_prob": 0.0
+    },
+    "face_prob_missing_in_one_run_only": 0,
+    "threshold_original": 0.03173401206731796,
+    "threshold_reproduced": 0.03173401206731796,
+    "threshold_identical": true,
+    "metrics_original": {
+      "accuracy": 0.751,
+      "f1": 0.740894901144641,
+      "fn": 144,
+      "fp": 105,
+      "fpr": 0.21,
+      "j": 0.502,
+      "precision": 0.7722342733188721,
+      "recall": 0.712,
+      "specificity": 0.79,
+      "threshold": 0.03173401206731796,
+      "tn": 395,
+      "tp": 356,
+      "tpr": 0.712
+    },
+    "metrics_reproduced": {
+      "accuracy": 0.751,
+      "f1": 0.740894901144641,
+      "fn": 144,
+      "fp": 105,
+      "fpr": 0.21,
+      "j": 0.502,
+      "precision": 0.7722342733188721,
+      "recall": 0.712,
+      "specificity": 0.79,
+      "threshold": 0.03173401206731796,
+      "tn": 395,
+      "tp": 356,
+      "tpr": 0.712
+    }
+  },
+  "test_score_sanity": {
+    "original_test": {
+      "n": 3462,
+      "threshold": 0.03173401206731796,
+      "got": {
+        "tp": 1179,
+        "fp": 377,
+        "tn": 1355,
+        "fn": 551
+      },
+      "expected_dissertation_table_5": {
+        "tp": 1179,
+        "fp": 377,
+        "tn": 1355,
+        "fn": 551
+      },
+      "match": true
+    },
+    "revised_test": {
+      "n": 2498,
+      "threshold": 0.8790642619132996,
+      "got": {
+        "tp": 619,
+        "fp": 126,
+        "tn": 1122,
+        "fn": 631
+      },
+      "expected_frozen_evaluation": {
+        "fn": 631,
+        "fp": 126,
+        "tn": 1122,
+        "tp": 619
+      },
+      "match": true
+    }
+  },
+  "environment": {
+    "python": "3.14.7",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "torch": "2.11.0",
+    "torchvision": "0.26.0",
+    "timm": "1.0.27",
+    "transformers": "5.7.0",
+    "numpy": "1.26.4",
+    "datasets": "4.8.5",
+    "opencv": "4.11.0",
+    "mps_available": true,
+    "model_repo": "OwensLab/commfor-model-384",
+    "model_revision": {
+      "main": "6076002bf0d9dd37537f965ee2f06f826c333b61"
+    },
+    "model_file_sha256": {
+      "6076002bf0d9dd37537f965ee2f06f826c333b61/config.json": "877416e73aac0fdbc1be723f5ddf674e78a2350305865ad9031564b287b60147",
+      "6076002bf0d9dd37537f965ee2f06f826c333b61/model.safetensors": "b89f36275f3bf5e2b040eee36597a8f19db051bff9a473a9cf7b2466284fb387"
+    },
+    "device_used": "mps"
+  }
+}
