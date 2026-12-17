@@ -67,7 +67,7 @@ def coverage_check(revised_manifest: Path | None, cal_scores: Path | None) -> di
     rev = pd.read_csv(revised_manifest, dtype={"sha256": str})
     val = rev[rev["revised_split"] == "validation"].set_index("revised_row_index")
     test_digests = set(rev.loc[rev["revised_split"] == "test", "sha256"])
-    sc = pd.read_csv(cal_scores)
+    sc = pd.read_csv(cal_scores, float_precision="round_trip")
     digests = val.loc[sc["index"], "sha256"]
     return {
         "n_calibration_rows_scored": int(len(sc)),

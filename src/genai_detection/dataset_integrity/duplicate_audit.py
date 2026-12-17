@@ -398,12 +398,12 @@ def run_audit(manifest_path: Path, output_dir: Path, calibration_scores: Path | 
     }
     calib_digests = None
     if calibration_scores is not None and theta_v is not None and "validation" in within:
-        calib = pd.read_csv(calibration_scores)
+        calib = pd.read_csv(calibration_scores, float_precision="round_trip")
         summary["calibration_sample"] = calibration_exposure(df, calib, theta_v)
         val = df[df["split"] == "validation"].set_index("split_row_index")
         calib_digests = set(val.loc[calib["index"], "sha256"])
     if test_results is not None and theta_v is not None and "test" in within:
-        test = pd.read_csv(test_results)
+        test = pd.read_csv(test_results, float_precision="round_trip")
         summary["test_cohort"] = test_exposure(df, test, theta_v, calib_digests)
 
     output_dir.mkdir(parents=True, exist_ok=True)
