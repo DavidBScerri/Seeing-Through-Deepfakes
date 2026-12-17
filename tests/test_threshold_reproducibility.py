@@ -80,3 +80,17 @@ def test_paired_bootstrap_identical_scores_give_zero_difference():
     res = paired_bootstrap(df, {"face_aware_max": 0.5, "whole_image_only": 0.5}, 50, 0)
     for k in ("auc", "sensitivity", "specificity", "youden_j"):
         assert res[k]["point"] == 0 and res[k]["ci95"] == [0.0, 0.0]
+
+
+def test_delong_matches_naive_structural_components():
+    from sklearn.metrics import roc_auc_score
+    from scripts.correction_3_1.auc_confidence_intervals import delong_auc_ci
+    rng = np.random.default_rng(5)
+    y = rng.integers(0, 2, 120); s = np.round(rng.random(120) + 0.3 * y, 2)  # ties
+    pos, neg = s[y == 1], s[y == 0]
+    psi = (pos[:, None] > neg[None, :]) + 0.5 * (pos[:, None] == neg[None, :])
+    v10, v01 = psi.mean(axis=1), psi.mean(axis=0)
+    var = v10.var(ddof=1) / len(pos) + v01.var(ddof=1) / len(neg)
+    auc, se, ci = delong_auc_ci(y, s)
+    assert np.isclose(auc, roc_auc_score(y, s)) and np.isclose(se, np.sqrt(var))
+    assert ci[0] < auc < ci[1]

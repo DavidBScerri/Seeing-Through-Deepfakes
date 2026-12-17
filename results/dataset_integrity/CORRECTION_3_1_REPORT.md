@@ -341,20 +341,42 @@ Suggested wording for 3.2, 4.1.1 and 4.6:
 None of these were recalibrated. Nothing in correction 3.1 independently
 justifies changing them.
 
-**Inconsistency found and NOT changed (needs David's sign-off).**
-`VisualInferentialFusion` sets `ai_probability = round(score, 4)` but computes
-`is_ai` on the unrounded score. `_evaluate_inferential` then tests the
-*rounded* value against θ_v.
+**Rounding inconsistency: fixed (approved by David, 17 Dec 2026).**
 
-* At θ_v = 0.8790642619, a score in [0.87905, 0.8790643) is I− at Level 1 but
-  I+ at Level 2.
-* At the old θ_v the opposite band, [0.0317340, 0.03175), was I+ at Level 1
-  and I− at Level 2.
-* Checked against the stored scores: **no image** in the original test, the
-  revised validation or the revised test partition falls in either band, so no
-  reported result is affected.
-* The fix is a one-line change: compare the unrounded score in Level 2. It
-  touches how Level 1 feeds Level 2, so it is left for David to decide.
+* **What was wrong.** `VisualInferentialFusion` computed `is_ai` on the
+  unrounded score. `_evaluate_inferential` then compared the 4-decimal
+  `ai_probability` with θ_v. So a score in [0.87905, 0.8790643) was I− at
+  Level 1 but I+ at Level 2, and at the old θ_v the band [0.0317340, 0.03175)
+  had the opposite problem.
+* **The fix.**
+  * `FusionResult` now carries `decision_score`, the unrounded score. Every
+    strategy sets it.
+  * Level 2 decides on `decision_score`.
+  * `ai_probability` stays rounded, for display only.
+  * A `FusionResult` built by hand defaults `decision_score` to its
+    `ai_probability`.
+* **Tests** (`tests/test_level1_level2_threshold_consistency.py`):
+  * just below, at and just above θ_v, for both the new and the historical
+    threshold;
+  * the former bands (0.87906 and 0.879064 at the new θ_v; 0.0317345 at the
+    old one);
+  * that the frozen config values are unchanged (θ_v, the historical value
+    and WA 0.16).
+* **Historical results still reproduce**
+  (`scripts/correction_3_1/verify_rounding_fix.py` →
+  `rounding_fix_verification.json`). For every stored full-precision cohort,
+  the old and new Level 2 rules give identical decisions at the threshold
+  that cohort was run with:
+  * original test and Table 5 at 0.0317: 0 of 3,462 rows change;
+  * revised validation, revised test, CF cohort and the revised full pipeline
+    at 0.879: 0 rows change in each.
+* **The one difference.** A single row of the original 1,000-image
+  calibration sample changes at 0.0317: the image whose score *is* θ_v
+  (score = θ_v exactly, which rounds to 0.0317).
+  * The calibration counts were always computed on the unrounded score (TP
+    356 includes this image), and calibration never passes through Level 2.
+  * So no reported figure changes.
+* **E7.** E7 still reproduces 12 of 12 at both thresholds.
 
 ## 13. Downstream reruns at the corrected configuration
 
@@ -410,7 +432,21 @@ revised train partition, selecting on revised validation.
   * The original train shards must also be downloaded from iCloud.
   * Each checkpoint is about 330 MB.
 
-**Recommendation.** Do not retrain for these corrections. The ViT is a
+**Decision (David, 17 Dec 2026): retraining is deferred.** Label for Table 4
+and the 4.1.1 text:
+
+> The fine-tuned ViT rows on the internal test partition are **affected by
+> verified overlap**. The ViT was trained on the original training partition
+> and selected on the original validation partition. About 29% of
+> internal-test rows have byte-identical copies in the training partition, and
+> 80% of the revised test images were in its training data. These rows are
+> kept only as a historical record and are not comparable with CF-384's
+> revised-split results. The ViT's external Community Forensics comparison is
+> not affected by this overlap. It keeps its documented limitations: a single
+> external cohort, CF-384 trained on the same source family, and unknown
+> pre-training data for both models.
+
+**Original recommendation.** Do not retrain for these corrections. The ViT is a
 historical comparator, not part of the canonical pipeline.
 
 * Mark its internal-test results (Table 4) as affected by the verified
@@ -460,7 +496,6 @@ Page numbers are the printed numbers.
 
 * Run `run_downstream.sh` (E1, E4, E6, E7) on the model machine, then fill in
   Tables 8, 11, 12 and 13.
-* David's decision on the Level 1 → Level 2 rounding fix (section 12).
 * The ViT: mark it as affected (recommended) or retrain (section 14).
 * 5.2: AUC CIs for every cohort, and E1 paired tests (being handled in
   another workstream).
@@ -477,3 +512,41 @@ Page numbers are the printed numbers.
 | 5.1 Repeat threshold selection on the reconstructed partitions | Done (section 8) |
 | 5.1 Face-aware max vs whole image alone | Done, with paired bootstrap CIs (section 9) |
 | 5.1 Justify the operating threshold, including FP/FN implications | Evidence ready (sections 6, 7 and 13); writing outstanding |
+
+## 19. AUC confidence intervals (correction 5.2)
+
+`scripts/correction_3_1/auc_confidence_intervals.py` → `auc_confidence_intervals.json`. Each AUC has a DeLong 95% CI and a label-stratified percentile bootstrap CI (2,000 resamples, seed 42); the two agree to about 0.001 throughout.
+
+| Cohort | n (AI / real) | AUC | DeLong 95% CI | Bootstrap 95% CI |
+|---|---|---:|---|---|
+| Original validation, 1,000 calibration sample (Table 5, historical) | 1,000 (500 / 500) | 0.830 | 0.805 to 0.854 | 0.805 to 0.854 |
+| Original test, 3,462 (Table 5, historical) | 3,462 (1,730 / 1,732) | 0.819 | 0.806 to 0.833 | 0.806 to 0.833 |
+| Revised validation, 2,498, face-aware | 2,498 (1,250 / 1,248) | 0.760 | 0.741 to 0.778 | 0.741 to 0.779 |
+| Revised validation, 2,498, whole-image | 2,498 (1,250 / 1,248) | 0.763 | 0.744 to 0.781 | 0.744 to 0.782 |
+| Revised test, 2,498, face-aware | 2,498 (1,250 / 1,248) | 0.774 | 0.756 to 0.792 | 0.756 to 0.791 |
+| Revised test, 2,498, whole-image | 2,498 (1,250 / 1,248) | 0.776 | 0.757 to 0.794 | 0.758 to 0.793 |
+| Community Forensics cohort, 1,577, face-aware (Table 4 / Fig. 8 pooled) | 1,577 (1,088 / 489) | 0.994 | 0.991 to 0.996 | 0.991 to 0.996 |
+| Community Forensics cohort, 1,577, whole-image | 1,577 (1,088 / 489) | 0.994 | 0.991 to 0.996 | 0.991 to 0.996 |
+
+**Community Forensics per generator (Figure 8, CF-384 face-aware):** generators with at least 10 images in each class. Where AUC = 1.000 the DeLong interval collapses to a point; quote the bootstrap interval (also degenerate) with that caveat, or the exact count of misordered pairs (zero).
+
+| Generator | n (AI / real) | AUC | DeLong 95% CI |
+|---|---|---:|---|
+| DFGAN | 98 (34 / 64) | 1.000 | 1.000 to 1.000 |
+| Dalle2 | 77 (44 / 33) | 0.999 | 0.995 to 1.000 |
+| Dalle3 | 58 (32 / 26) | 0.998 | 0.992 to 1.000 |
+| FLUX-dev | 53 (32 / 21) | 1.000 | 1.000 to 1.000 |
+| FLUX-schnell | 94 (45 / 49) | 1.000 | 0.998 to 1.000 |
+| Firefly_Image2 | 51 (19 / 32) | 0.964 | 0.892 to 1.000 |
+| Firefly_Image3 | 64 (32 / 32) | 0.985 | 0.966 to 1.000 |
+| Hourglass | 64 (32 / 32) | 1.000 | 1.000 to 1.000 |
+| IdeogramV1 | 64 (32 / 32) | 0.991 | 0.976 to 1.000 |
+| IdeogramV2 | 64 (32 / 32) | 0.988 | 0.972 to 1.000 |
+| LCM_lora_sdxl | 78 (64 / 14) | 0.988 | 0.970 to 1.000 |
+| MidjourneyV5_2 | 66 (34 / 32) | 0.996 | 0.988 to 1.000 |
+| MidjourneyV6_1 | 64 (32 / 32) | 0.984 | 0.961 to 1.000 |
+| kvikontent_midjourney_v6 | 179 (164 / 15) | 1.000 | 1.000 to 1.000 |
+
+Not estimable (fewer than 10 images in a class): DeciDiffusionV2 (64/7), GALIP (96/2), Imagen3 (0/32), LCM_lora_sdv15 (64/0), LCM_lora_ssd1b (64/0), kandinsky_2_2 (78/0), stable_cascade (94/2).
+
+**Still to add from the model machine:** AUC CIs for the ViT rows of Table 4 (per-image ViT scores are not on this branch), E1 per transformation (Table 8; produced by the E1 paired-test script, which reports the AUC change with a paired bootstrap CI) and E4 (Table 11).

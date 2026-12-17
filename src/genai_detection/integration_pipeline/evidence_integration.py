@@ -195,9 +195,9 @@ class AIOriginAssessment(BaseModel):
     """Top-level outcome — see :class:`AIOriginStatus`."""
 
     inferential_positive: bool
-    """``I+`` — ``fusion_result.ai_probability >= theta_I`` (the Level-1
-    thesis threshold, 0.16 as of 2026-09-06). Direct pass-through — this
-    module never recomputes it."""
+    """``I+`` — ``fusion_result.decision_score >= theta_I`` (the unrounded
+    Level-1 score against the Level-1 threshold theta_v). Direct
+    pass-through — this module never recomputes the score."""
 
     provenance_positive: bool
     """``C+`` — trusted, VALID C2PA claim asserting AI generation
@@ -285,8 +285,8 @@ def assess_ai_origin(
         payloads count as AI-origin markers (W+). See
         :mod:`~src.genai_detection.watermark_module.ai_origin_registry`.
     inferential_threshold:
-        The Level-1 ``theta_I`` threshold above which
-        ``fusion_result.ai_probability`` counts as I+. Passed in
+        The Level-1 ``theta_I`` threshold at or above which the unrounded
+        ``fusion_result.decision_score`` counts as I+. Passed in
         explicitly so this module never hard-codes a threshold that
         legally belongs to fusion; ``config.WA_DECISION_THRESHOLD`` is
         the canonical value.
@@ -350,8 +350,11 @@ def _evaluate_inferential(fusion_result: FusionResult, threshold: float) -> Comp
     component. The score itself is preserved verbatim in the rationale;
     this function only decides whether it clears the ``I+`` threshold.
     """
+    # Decide on the UNROUNDED score (same value Level 1 used for is_ai);
+    # the rounded ai_probability is used only in the human-readable detail.
+    score = float(fusion_result.decision_score)
     prob = float(fusion_result.ai_probability)
-    if prob >= threshold:
+    if score >= threshold:
         return ComponentEvidence(
             name="inferential",
             polarity=ComponentPolarity.AI_POSITIVE,

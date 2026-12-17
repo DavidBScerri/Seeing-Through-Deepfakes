@@ -62,11 +62,24 @@ def crop_face_region(image: Image.Image, bbox: list[float] | tuple[float, float,
 
 @dataclass
 class FusionResult:
-    """Output of every fusion strategy."""
+    """Output of every fusion strategy.
+
+    ``ai_probability`` is the score rounded to 4 decimals for DISPLAY only.
+    ``decision_score`` is the unrounded score that every threshold decision
+    uses (Level 1 ``is_ai`` and the Level 2 inferential component), so the
+    two levels can never disagree near the threshold (correction 3.1,
+    approved by David 2026-12-17). When a caller builds a FusionResult by
+    hand without it, it defaults to ``ai_probability``.
+    """
     ai_probability: float
     is_ai: bool
     formula_name: str
     explanation: dict[str, Any] = field(default_factory=dict)
+    decision_score: float | None = None
+
+    def __post_init__(self) -> None:
+        if self.decision_score is None:
+            self.decision_score = float(self.ai_probability)
 
 
 def extract_visual_ai_probability(visual_result: dict) -> float:
@@ -183,6 +196,7 @@ class WeightedAverageFusion(FusionStrategy):
 
         return FusionResult(
             ai_probability=round(combined, 4),
+            decision_score=float(combined),
             is_ai=combined >= self.decision_threshold,
             formula_name="Weighted Average",
             explanation={
@@ -241,6 +255,7 @@ class ConservativeThresholdFusion(FusionStrategy):
 
         return FusionResult(
             ai_probability=round(combined, 4),
+            decision_score=float(combined),
             is_ai=both_pass,
             formula_name="Conservative Threshold (AND-gate)",
             explanation={
@@ -299,6 +314,7 @@ class BayesianFusion(FusionStrategy):
 
         return FusionResult(
             ai_probability=round(posterior, 4),
+            decision_score=float(posterior),
             is_ai=posterior >= self.decision_threshold,
             formula_name="Bayesian Fusion",
             explanation={
@@ -360,6 +376,7 @@ class VisualInferentialFusion(FusionStrategy):
 
         return FusionResult(
             ai_probability=round(effective_visual_ai_prob, 4),
+            decision_score=float(effective_visual_ai_prob),
             is_ai=effective_visual_ai_prob >= self.decision_threshold,
             formula_name="Visual Inferential (face-aware max, metadata contextual only)",
             explanation={
